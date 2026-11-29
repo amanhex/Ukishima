@@ -662,6 +662,28 @@ PillSurface {
                                     }
                                 }
 
+                                Item {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: netItem.isActive && WifiShare.available
+                                    width: 15 * root.s
+                                    height: 15 * root.s
+
+                                    GlyphIcon {
+                                        anchors.fill: parent
+                                        name: "qrcode"
+                                        color: qrIconArea.containsMouse ? Theme.cream : Theme.vermLit
+                                        stroke: 1.7
+                                    }
+
+                                    MouseArea {
+                                        id: qrIconArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: WifiShare.toggle(root.screenName, root.wifiIface)
+                                    }
+                                }
+
                                 WifiGlyph {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 15 * root.s
@@ -742,37 +764,6 @@ PillSurface {
                                         onClicked: netItem.isActive
                                             ? root.disconnectNetwork(netItem.modelData)
                                             : root.connectKnown(netItem.modelData)
-                                    }
-                                }
-
-                                Rectangle {
-                                    id: qrBtn
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: netItem.isActive
-                                    width: qrLabel.implicitWidth + 18 * root.s
-                                    height: 22 * root.s
-                                    radius: 7 * root.s
-                                    color: qrArea.containsMouse ? Theme.tileBg : "transparent"
-                                    border.width: 1
-                                    border.color: qrArea.containsMouse ? Theme.vermDim : Theme.border
-
-                                    Text {
-                                        id: qrLabel
-                                        anchors.centerIn: parent
-                                        text: "QR"
-                                        color: Theme.cream
-                                        font.family: Theme.font
-                                        font.pixelSize: 10 * root.s
-                                        font.weight: Font.DemiBold
-                                        font.letterSpacing: 0.3 * root.s
-                                    }
-
-                                    MouseArea {
-                                        id: qrArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: WifiShare.toggle(root.screenName, root.wifiIface)
                                     }
                                 }
 

@@ -84,7 +84,7 @@ else
   security=nopass
 fi
 
-payload="WIFI:T:$security;S:$(escape_wifi_qr "$ssid");P:$(escape_wifi_qr "$password");"
+payload="WIFI:S:$(escape_wifi_qr "$ssid");T:$security;P:$(escape_wifi_qr "$password");"
 [[ $hidden == "yes" ]] && payload+="H:true;"
 payload+=";"
 

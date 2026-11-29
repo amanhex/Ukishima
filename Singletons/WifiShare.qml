@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 /**
  * State for the Wi-Fi share card.
@@ -16,6 +17,17 @@ Singleton {
     property bool open: false
     property string monitor: ""
     property string iface: ""
+    /**
+     * Whether `qrencode` is on PATH. Probed once at startup so the Wi-Fi
+     * surface only offers the share icon when it can actually render a code.
+     */
+    property bool available: false
+
+    Process {
+        command: ["sh", "-c", "command -v qrencode >/dev/null 2>&1"]
+        running: true
+        onExited: function(code) { root.available = (code === 0); }
+    }
 
     function show(mon, iface) {
         root.monitor = String(mon || "");
