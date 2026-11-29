@@ -104,12 +104,20 @@ Item {
            that binding is still sizing, and QML reports that as a binding loop.
            Activating here is a plain handler write, so nothing re-enters. */
         if (pill.waybar && pill.surface.length > 0) {
+            /* A module declares its anchor before opening (requestWaybarSurface).
+               An open that did not — an IPC keybind, a settings sub-page — must not
+               inherit the last module's anchor, or it slides off to that side. */
+            if (!pill.waybarAnchorPending) {
+                pill.waybarPopupAnchor = null;
+                pill.waybarPopupAlign = "center";
+            }
             pill.surfaceItem(pill.surface);
             /* The surface takes over from the drawer it was opened from. Drop the
                drawer holds now, or closing the surface re-expands the drawer. */
             pill.hoverLatch = false;
             pill.expandLatch = false;
         }
+        pill.waybarAnchorPending = false;
         /* Latch the presented name so a closing waybar card keeps its geometry while it fades. */
         if (pill.surface.length > 0)
             pill.waybarPopupName = pill.surface;
@@ -281,11 +289,15 @@ Item {
     /**
      * Module a waybar surface popup is anchored to, and how its card aligns to
      * that module. Set by the bar's click handlers through
-     * `requestWaybarSurface`; surfaces opened any other way (IPC, drawer tiles,
-     * keybinds) fall back to the right edge.
+     * `requestWaybarSurface`; anything opened without an anchor — an IPC keybind,
+     * a settings sub-page — is centred under the bar rather than inheriting the
+     * previous module's side. Settings surfaces keep their own right-end
+     * placement (see `waybarPopupX`).
      */
     property Item waybarPopupAnchor: null
     property string waybarPopupAlign: "right"
+    /** True only for the open that `requestWaybarSurface` just declared an anchor for. */
+    property bool waybarAnchorPending: false
     /**
      * The last surface presented in waybar. Latched, not `surface`, so the card
      * keeps its geometry while it fades out on close instead of collapsing to the
@@ -297,6 +309,7 @@ Item {
     function requestWaybarSurface(name, anchor, align) {
         waybarPopupAnchor = anchor || null;
         waybarPopupAlign = align || "right";
+        waybarAnchorPending = true;
         requestSurface(name);
     }
 
