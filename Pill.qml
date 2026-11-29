@@ -4550,6 +4550,7 @@ sourceComponent: Media {
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: WifiSurface {
             s: pill.s
+            screenName: pill.screenName
             open: pill.wifiOpen
             morphCloseness: pill.morphCloseness
             onRequestClose: pill.requestClose()
