@@ -232,6 +232,18 @@ Singleton {
         dismissEntry(e);
     }
 
+    /**
+     * Invoke one of a row's action buttons and retire the entry, matching the
+     * toast's behaviour (the default action also raises the app's window).
+     */
+    function invokeEntryAction(e, act) {
+        if (!e || !act) return;
+        act.invoke();
+        if (act.identifier === "default")
+            raiseWindow(e.n);
+        dismissEntry(e);
+    }
+
     function dismissApp(app) {
         var doomed = tracked.filter(function(n) {
             return ((n.appName && n.appName.length) ? n.appName : "System") === app;

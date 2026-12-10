@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../lib/pomodoro.js" as Pomodoro
 pragma Singleton
 
 /**
@@ -11,9 +12,10 @@ pragma Singleton
  *
  * One clock at a time. A preset is picked with `choose`, then `toggle`/`start`/
  * `pause`/`reset` drive it; at zero it notifies and parks back at the chosen
- * length, so the next start is one press away. Nothing here is persisted — a
- * daemon restart drops a running clock, which is the honest reading of a
- * session-scoped timer.
+ * length, so the next start is one press away. With `cycle` on, zero hands off
+ * to a short break (or back to work) and starts it, pomodoro-style. Nothing
+ * here is persisted — a daemon restart drops a running clock, which is the
+ * honest reading of a session-scoped timer.
  */
 Singleton {
     id: root
@@ -30,12 +32,17 @@ Singleton {
 
     property bool running: false
 
+    /** Pomodoro: alternate the armed work length with a short break. */
+    property bool cycle: false
+    property bool onBreak: false
+
     /** Pick a length. While it runs the pick arms the next start instead. */
     function choose(sec) {
         root.presetSec = sec;
         if (!root.running) {
             root.remaining = sec;
             root.armedSec = sec;
+            root.onBreak = false;
         }
     }
 
@@ -43,6 +50,7 @@ Singleton {
         if (root.remaining <= 0) {
             root.remaining = root.presetSec;
             root.armedSec = root.presetSec;
+            root.onBreak = false;
         }
         root.running = root.remaining > 0;
     }
@@ -55,6 +63,7 @@ Singleton {
         root.running = false;
         root.remaining = root.presetSec;
         root.armedSec = root.presetSec;
+        root.onBreak = false;
     }
 
     function toggle() {
@@ -72,7 +81,18 @@ Singleton {
             root.remaining = Math.max(0, root.remaining - 1);
             if (root.remaining <= 0) {
                 root.running = false;
-                notifyProc.command = ["notify-send", "-a", "Ukishima", "Timer", "Time's up"];
+                var message = "Time's up";
+                if (root.cycle) {
+                    var phase = Pomodoro.nextPhase(root.presetSec, root.onBreak);
+                    root.onBreak = phase.onBreak;
+                    root.remaining = phase.sec;
+                    root.armedSec = phase.sec;
+                    root.running = true;
+                    message = phase.onBreak
+                        ? "Focus done — take a " + Math.round(phase.sec / 60) + " min break"
+                        : "Break over — back to focus";
+                }
+                notifyProc.command = ["notify-send", "-a", "Ukishima", "Timer", message];
                 notifyProc.running = true;
             }
         }

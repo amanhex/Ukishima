@@ -34,8 +34,10 @@ PillSurface {
     readonly property string actionLabel: Countdown.running ? "Pause"
         : (Countdown.remaining > 0 && Countdown.remaining < root.total ? "Resume" : "Start")
 
-    readonly property string stateLabel: Countdown.running ? "RUNNING"
-        : (Countdown.remaining > 0 && Countdown.remaining < root.total ? "PAUSED" : "READY")
+    readonly property string stateLabel: Countdown.onBreak
+        ? (Countdown.running ? "BREAK" : "BREAK · PAUSED")
+        : (Countdown.running ? "RUNNING"
+            : (Countdown.remaining > 0 && Countdown.remaining < root.total ? "PAUSED" : "READY"))
 
     /** mm:ss; the hero runs the minutes up rather than ever showing an hour. */
     function clockText(sec) {
@@ -403,6 +405,18 @@ PillSurface {
                                 }
                             }
                         }
+                    }
+                }
+
+                ORow {
+                    name: "Pomodoro"
+                    MiniSeg {
+                        options: [
+                            { label: "OFF", value: false },
+                            { label: "ON", value: true }
+                        ]
+                        value: Countdown.cycle
+                        onPicked: (v) => Countdown.cycle = v
                     }
                 }
             }

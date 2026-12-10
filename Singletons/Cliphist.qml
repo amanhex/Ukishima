@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../lib/pins.js" as Pins
 
 /**
  * cliphist bridge: keeps a warm in-memory snapshot of the clipboard history so
@@ -22,6 +23,9 @@ import Quickshell.Io
  * thumb } where meta is cliphist's raw binary descriptor ("245 KiB png
  * 1920x1080"), label/sizeLabel its display split ("png 1920×1080" / "245 KiB")
  * and thumb the absolute path of the cached preview png (empty for text).
+ *
+ * Pins are the text itself, kept in clipboard-pins.json rather than the
+ * cliphist db, so `wipe` cannot take them. The surface merges both lists.
  */
 Singleton {
     id: root
@@ -43,6 +47,96 @@ Singleton {
      * pull (whether from a live change or from opening the surface).
      */
     property bool dirty: true
+
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ukishima"
+    readonly property string pinsFile: root.stateDir + "/clipboard-pins.json"
+    readonly property string pinsDir: root.stateDir + "/clipboard-pins"
+
+    /**
+     * Pinned snippets, newest first. Text pins are stored as the string itself;
+     * image pins keep a decoded copy under pinsDir plus the metadata the row
+     * needs (see lib/pins.js). Both are written here, not to the cliphist db,
+     * so `cliphist wipe` cannot take them.
+     */
+    property var pins: []
+
+    function reloadPins() {
+        var parsed = [];
+        try {
+            var t = pinFile.text();
+            if (t && t.trim().length > 0)
+                parsed = JSON.parse(t);
+        } catch (e) {
+            parsed = [];
+        }
+        root.pins = Pins.normalize(parsed);
+    }
+
+    function persistPins() {
+        pinFile.setText(JSON.stringify(root.pins));
+    }
+
+    function togglePin(entry) {
+        if (!entry)
+            return;
+        if (entry.isImage) {
+            if (entry.pinned) {
+                var pin = Pins.imageFor(root.pins, entry.srcId);
+                root.pins = Pins.removeImage(root.pins, entry.srcId);
+                root.persistPins();
+                if (pin) {
+                    rmPin.command = ["rm", "-f", "--", pin.file];
+                    rmPin.running = true;
+                }
+            } else {
+                root.pinImage(entry);
+            }
+            return;
+        }
+        var text = entry.pinned ? entry.pinText : entry.preview;
+        root.pins = Pins.toggle(root.pins, text, 20);
+        root.persistPins();
+    }
+
+    /**
+     * Decode the image out of cliphist into the pin directory. The shell picks
+     * a unique name and prints it; the row is added only once the write lands,
+     * so a failed decode never leaves a pin pointing at a missing file.
+     */
+    function pinImage(entry) {
+        if (pinProc.running)
+            return;
+        pinProc.entry = entry;
+        pinProc.command = ["sh", "-c",
+            "dir=$1; id=$2; mkdir -p -- \"$dir\" || exit 1; "
+            + "f=$(mktemp -- \"$dir/pin-$id-XXXXXX\") || exit 1; "
+            + "if printf '%s' \"$id\" | cliphist decode > \"$f\"; then printf '%s' \"$f\"; "
+            + "else rm -f -- \"$f\"; exit 1; fi",
+            "ukishima-pin-image", root.pinsDir, String(entry.id)];
+        pinProc.running = true;
+    }
+
+    function imageMime(label) {
+        var ext = String(label || "").split(" ")[0].toLowerCase();
+        if (ext === "jpg" || ext === "jpeg")
+            return "image/jpeg";
+        if (ext === "svg")
+            return "image/svg+xml";
+        return ext.length > 0 ? "image/" + ext : "";
+    }
+
+    function copyPin(entry) {
+        if (entry && entry.isImage) {
+            var mime = entry.mime || "";
+            if (mime.length > 0)
+                Quickshell.execDetached(["sh", "-c", "wl-copy -t \"$1\" < \"$2\"", "_", mime, entry.thumb]);
+            else
+                Quickshell.execDetached(["sh", "-c", "wl-copy < \"$1\"", "_", entry.thumb]);
+            return;
+        }
+        var text = entry && entry.pinText !== undefined ? entry.pinText : entry;
+        Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | wl-copy", "_", String(text)]);
+    }
 
     readonly property string thumbDir: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/ukishima/cliphist-thumbs/"
     readonly property string thumbScript: Config.hyprPath("scripts", "cliphist-thumbs.sh")
@@ -200,6 +294,57 @@ Singleton {
                 }
             }
         }
+    }
+
+    FileView {
+        id: pinFile
+        path: root.pinsFile
+        blockLoading: true
+        printErrors: false
+        onLoaded: root.reloadPins()
+        onLoadFailed: function(error) {
+            if (error === FileViewError.FileNotFound)
+                createPins.running = true;
+        }
+    }
+
+    Process {
+        id: createPins
+        command: ["sh", "-c",
+            "dir=$1; target=$2; mkdir -p -- \"$dir\"; [ -e \"$target\" ] || printf '[]' > \"$target\"",
+            "ukishima-pins", root.stateDir, root.pinsFile]
+        onExited: function(exitCode) {
+            if (exitCode === 0)
+                pinFile.reload();
+        }
+    }
+
+    Process {
+        id: pinProc
+        property var entry: null
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var path = this.text.trim();
+                var e = pinProc.entry;
+                pinProc.entry = null;
+                if (!e || path.length === 0)
+                    return;
+                root.pins = Pins.addImage(root.pins, {
+                    kind: "image",
+                    srcId: String(e.id),
+                    file: path,
+                    label: e.label,
+                    sizeLabel: e.sizeLabel,
+                    mime: root.imageMime(e.label)
+                }, 20);
+                root.persistPins();
+            }
+        }
+    }
+
+    Process {
+        id: rmPin
     }
 
     Component.onCompleted: refresh()
