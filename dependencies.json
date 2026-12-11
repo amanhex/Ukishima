@@ -94,15 +94,15 @@
     },
     {
       "id": "clipboard",
-      "check": { "bins": ["cliphist", "wl-paste"] },
+      "check": { "bins": ["cliphist", "wl-paste", "wl-copy"] },
       "pkg": ["cliphist", "wl-clipboard"],
-      "why": "the clipboard history surface"
+      "why": "the clipboard history surface, and the clipboard copy after a screenshot or colour pick"
     },
     {
       "id": "screen-record-picker",
       "check": { "bin": "slurp" },
       "pkg": ["slurp"],
-      "why": "the window/region picker for screen recording"
+      "why": "the region picker for screen recording and for the screenshot/colour tools"
     }
   ],
 
@@ -146,7 +146,7 @@
       "id": "folder-picker",
       "check": { "anyBin": ["kdialog", "zenity"] },
       "pkg": ["kdialog", "zenity"],
-      "why": "the native folder picker for the record output directory",
+      "why": "the native folder picker for the record output directory and the screenshot folder",
       "nudge": true
     },
     {

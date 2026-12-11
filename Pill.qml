@@ -1469,8 +1469,6 @@ Item {
             return recorderIcon.mapToItem(pill, recorderIcon.width / 2, recorderIcon.height + drop * 0.55);
         if (soulTarget === "sysmon")
             return sysmonIcon.mapToItem(pill, sysmonIcon.width / 2, sysmonIcon.height + drop * 0.55);
-        if (soulTarget === "utilities")
-            return utilitiesIcon.mapToItem(pill, utilitiesIcon.width / 2, utilitiesIcon.height + drop * 0.55);
         if (soulTarget === "wallpaper")
             return wallpaperIcon.mapToItem(pill, wallpaperIcon.width / 2, wallpaperIcon.height + drop * 0.55);
         if (soulTarget === "clipboard")
@@ -3770,32 +3768,6 @@ Item {
                 }
 
                 Item {
-                    id: utilitiesIcon
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: Flags.pillShowUtilities
-                    width: 17 * pill.s
-                    height: 17 * pill.s
-
-                    GlyphIcon {
-                        anchors.fill: parent
-                        name: "grid"
-                        color: utilitiesArea.containsMouse ? Theme.cream : Theme.iconDim
-                        stroke: 1.7
-                    }
-
-                    MouseArea {
-                        id: utilitiesArea
-                        anchors.fill: parent
-                        anchors.margins: -6 * pill.s
-                        hoverEnabled: true
-                        enabled: hover.live
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: pill.requestSurface("utilities")
-                        onContainsMouseChanged: if (containsMouse) pill.soulTarget = "utilities"
-                    }
-                }
-
-                Item {
                     id: wallpaperIcon
                     anchors.verticalCenter: parent.verticalCenter
                     visible: Flags.pillShowWallpaper
@@ -4031,7 +4003,6 @@ Item {
             { name: "sysmon", glyph: "monitor", label: "System", on: Flags.pillShowSysmon },
             { name: "recorder", glyph: "video", label: "Record", on: Flags.pillShowRecorder },
             { name: "timer", glyph: "stopwatch", label: "Timer", on: Flags.pillShowTimer },
-            { name: "utilities", glyph: "grid", label: "Tools", on: Flags.pillShowUtilities },
             { name: "appearance", glyph: "cog", label: "Settings", on: true },
             { name: "power", glyph: "shutdown", label: "Power", on: Flags.pillShowPower }
         ]

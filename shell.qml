@@ -301,6 +301,23 @@ ShellRoot {
         function wallpaper(mon: string): void { root.toggleSurface(mon, "wallpaper"); }
         function utilities(mon: string): void { root.toggleSurface(mon, "utilities"); }
         function tools(mon: string): void { root.toggleSurface(mon, "utilities"); }
+
+        /**
+         * Capture without opening the Utilities card. The pill and any share
+         * card close first; region starts slurp at once, screen holds for one
+         * pill morph so the bar is not in the frame.
+         */
+        function screenshot(mon: string): void {
+            WifiShare.hide();
+            root.close();
+            Shot.region();
+        }
+        function screenshotScreen(mon: string): void {
+            const m = (mon && mon.length > 0) ? mon : Wm.focusedScreenName();
+            WifiShare.hide();
+            root.close();
+            Shot.screen(m);
+        }
         function media(mon: string): void {
             if (Players.list.length > 0)
                 root.toggleSurface(mon, "media");

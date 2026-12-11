@@ -20,8 +20,8 @@ Install these or the shell starts but breaks in places.
 | `awww + awww-daemon` | `awww` | the wallpaper backend (client and daemon) |
 | `curl + magick + python3 + ffmpeg` | `curl`, `imagemagick`, `python`, `ffmpeg` | wallpaper download, thumbnails, palette generation and video-wallpaper stills |
 | `cava` | `cava` | the rest-pill audio visualiser |
-| `cliphist + wl-paste` | `cliphist`, `wl-clipboard` | the clipboard history surface |
-| `slurp` | `slurp` | the window/region picker for screen recording |
+| `cliphist + wl-paste` | `cliphist`, `wl-clipboard` | the clipboard history surface, and the copy after a screenshot or colour pick |
+| `slurp` | `slurp` | the region/window picker for screen recording and the screenshot/colour tools |
 
 ## Optional
 
@@ -35,11 +35,11 @@ ones you actually want.
 | `mpvpaper` | animated / video wallpapers |
 | `matugen` | the dynamic wallpaper palette and the terminal colour theme |
 | `ddcutil` | monitor brightness via DDC (external display faders) |
-| `kdialog` / `zenity` | the native folder picker for the record output directory |
+| `kdialog` / `zenity` | the native folder picker for the record output directory and the screenshot folder |
 | `power-profiles-daemon` | the power-profile picker on the battery hover — the row shows "Not installed" without it, and it isn't needed on desktops |
 | `hyprlock` (Hyprland only) | optional external lock backend; the Quickshell lockscreen remains available without it |
 | `swaylock` (niri only) | optional external niri lock backend; the Quickshell lockscreen remains available without it |
-| `grim` | the screen capture behind the lock's capture backdrop — without it that backdrop falls back to the wallpaper |
+| `grim` | the screen capture behind the lock's capture backdrop and the utilities screenshot/colour tools — without it those report a failure |
 | `qrencode` | the Wi-Fi share QR card — without it the card reports the missing dependency |
 | `kitty` | live terminal palette reload via `kitty @ set-colors` (needs `allow_remote_control yes`, and `include ~/.cache/ukishima/kitty-colors` for persistence) |
 | `ghostty` | live terminal palette reload over D-Bus |

@@ -2,10 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import "../Singletons"
 import "../components"
-import "../lib/utilities.js" as Tools
 
 /**
  * 具 UTILITIES surface: the small tools that do not belong to a media, network
@@ -14,9 +12,10 @@ import "../lib/utilities.js" as Tools
  * and copies its hex. The wake/night-light/game toggles moved here from the
  * mixer header, where they sat beside the faders they have nothing to do with.
  *
- * Both capture paths close the pill first: grim photographs the compositor
- * output, and the open card would otherwise be in the picture. slurp's own
- * overlay makes the pause invisible for a region pick.
+ * The capture processes live in the Shot singleton, so they survive the pill
+ * closing — and a keybind can fire them without this surface at all. Region and
+ * colour close the pill and start slurp at once; its overlay covers the morph.
+ * Only whole-screen capture waits for the card to retract (Shot does that).
  */
 PillSurface {
     id: root
@@ -29,132 +28,6 @@ PillSurface {
     implicitHeight: content.implicitHeight
 
     property string screenName: ""
-
-    property string lastShot: ""
-    property string lastColor: ""
-    property bool shotBusy: false
-    property bool colorBusy: false
-    property string pending: ""
-
-    /**
-     * XDG_PICTURES_DIR is often unset even when user-dirs.dirs names a folder,
-     * so ask xdg-user-dir once. A missing tool leaves the conventional
-     * ~/Pictures fallback in place — the folder is created on first capture.
-     */
-    property string picturesDir: Quickshell.env("XDG_PICTURES_DIR") || (Quickshell.env("HOME") + "/Pictures")
-    readonly property string shotDir: Flags.shotDir.length > 0 ? Flags.shotDir : picturesDir + "/Screenshots"
-    readonly property string lastShotName: lastShot.length > 0 ? lastShot.split("/").pop() : ""
-
-    Process {
-        id: picturesProc
-        command: ["xdg-user-dir", "PICTURES"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var d = this.text.trim().replace(/\/+$/, "");
-                if (d.charAt(0) === "/")
-                    root.picturesDir = d;
-            }
-        }
-    }
-
-    function notify(title, body) {
-        Quickshell.execDetached(["notify-send", "-a", "Ukishima", title, body]);
-    }
-
-    function run(kind) {
-        if (shotBusy || colorBusy)
-            return;
-        pending = kind;
-        requestClose();
-        closeDelay.restart();
-    }
-
-    /**
-     * Folder picker for the capture directory, matching the recorder's: kdialog
-     * when present, zenity otherwise. Picking the default folder is also how a
-     * custom path is undone — Flags.shotDir stays set to that same folder.
-     */
-    function pickDir() {
-        pickProc.command = ["sh", "-c",
-            "d=\"$1\"; if command -v kdialog >/dev/null 2>&1; then kdialog --getexistingdirectory \"$d\"; else zenity --file-selection --directory --filename=\"$d/\"; fi",
-            "_", root.shotDir];
-        pickProc.running = true;
-    }
-
-    Process {
-        id: pickProc
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var d = this.text.trim();
-                if (d.length > 0)
-                    Flags.shotDir = d;
-            }
-        }
-    }
-
-    /**
-     * Fired once the pill has morphed away, so the capture never includes the
-     * utilities card. A cancelled slurp exits 0 with no output, which reads as
-     * "nothing happened" rather than a failure.
-     */
-    Timer {
-        id: closeDelay
-        interval: Motion.pillMorph + 60
-        repeat: false
-        onTriggered: {
-            if (root.pending === "color") {
-                root.colorBusy = true;
-                colorProc.running = true;
-            } else if (root.pending.length > 0) {
-                root.shotBusy = true;
-                shotProc.kind = root.pending;
-                shotProc.running = true;
-            }
-            root.pending = "";
-        }
-    }
-
-    Process {
-        id: shotProc
-        property string kind: "region"
-        command: ["sh", "-c", Tools.shotScript(), "ukishima-shot", kind, root.shotDir, root.screenName]
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var path = this.text.trim();
-                if (path.length > 0) {
-                    root.lastShot = path;
-                    root.notify("Screenshot saved", path);
-                }
-            }
-        }
-
-        onExited: function(code) {
-            root.shotBusy = false;
-            if (code !== 0)
-                root.notify("Screenshot failed", "grim, slurp or the output name is missing");
-        }
-    }
-
-    Process {
-        id: colorProc
-        command: ["sh", "-c", Tools.colorScript()]
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var hex = Tools.normalizeHex(this.text);
-                if (hex.length > 0) {
-                    root.lastColor = hex;
-                    root.notify("Colour copied", hex);
-                }
-            }
-        }
-
-        onExited: function(code) {
-            root.colorBusy = false;
-        }
-    }
 
     component SectionLabel: Text {
         text: ""
@@ -328,10 +201,10 @@ PillSurface {
             Text {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.colorBusy ? "PICKING"
-                    : (root.shotBusy ? "CAPTURING" : (root.lastColor.length > 0 ? root.lastColor : "TOOLS"))
-                color: root.colorBusy || root.shotBusy ? Theme.vermLit
-                    : (root.lastColor.length > 0 ? Theme.subtle : Theme.dim)
+                text: Shot.colorBusy ? "PICKING"
+                    : (Shot.shotBusy ? "CAPTURING" : (Shot.lastHex.length > 0 ? Shot.lastHex : "TOOLS"))
+                color: Shot.colorBusy || Shot.shotBusy ? Theme.vermLit
+                    : (Shot.lastHex.length > 0 ? Theme.subtle : Theme.dim)
                 font.family: Theme.fontMono
                 font.pixelSize: 9 * root.s
                 font.weight: Font.DemiBold
@@ -355,16 +228,22 @@ PillSurface {
                 glyph: "camera"
                 label: "Region"
                 desc: "drag to select"
-                busy: root.pending === "region"
-                onFired: root.run("region")
+                busy: Shot.busy
+                onFired: {
+                    root.requestClose();
+                    Shot.region();
+                }
             }
             CaptureTile {
                 width: (captureRow.width - 8 * root.s) / 2
                 glyph: "monitor"
                 label: "Screen"
                 desc: "this display"
-                busy: root.pending === "screen"
-                onFired: root.run("screen")
+                busy: Shot.busy
+                onFired: {
+                    root.requestClose();
+                    Shot.screen(root.screenName);
+                }
             }
         }
 
@@ -373,16 +252,16 @@ PillSurface {
             height: 24 * root.s
 
             Text {
+                id: saveLabel
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - links.width - 12 * root.s
-                text: root.lastShotName.length > 0
-                    ? "LAST · " + root.lastShotName
-                    : root.shotDir.replace(Quickshell.env("HOME"), "~")
-                color: Theme.subtle
-                elide: Text.ElideMiddle
+                text: "SAVE TO"
+                color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 9.5 * root.s
+                font.pixelSize: 9 * root.s
+                font.weight: Font.Bold
+                font.capitalization: Font.AllUppercase
+                font.letterSpacing: 1.2 * root.s
             }
 
             Row {
@@ -393,20 +272,20 @@ PillSurface {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "SET"
-                    color: setArea.containsMouse ? Theme.vermLit : Theme.dim
+                    text: "CHANGE"
+                    color: changeArea.containsMouse ? Theme.vermLit : Theme.dim
                     font.family: Theme.font
                     font.pixelSize: 9 * root.s
                     font.weight: Font.Bold
                     font.letterSpacing: 1.2 * root.s
 
                     MouseArea {
-                        id: setArea
+                        id: changeArea
                         anchors.fill: parent
                         anchors.margins: -6 * root.s
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.pickDir()
+                        onClicked: Shot.pickFolder()
                     }
                 }
 
@@ -425,9 +304,24 @@ PillSurface {
                         anchors.margins: -6 * root.s
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Quickshell.execDetached(["xdg-open", root.shotDir])
+                        onClicked: Quickshell.execDetached(["xdg-open", Shot.dir])
                     }
                 }
+            }
+
+            Text {
+                anchors.left: saveLabel.right
+                anchors.leftMargin: 10 * root.s
+                anchors.right: links.left
+                anchors.rightMargin: 12 * root.s
+                anchors.verticalCenter: parent.verticalCenter
+                text: Shot.dir.replace(Quickshell.env("HOME"), "~")
+                color: Theme.cream
+                elide: Text.ElideMiddle
+                maximumLineCount: 1
+                font.family: Theme.font
+                font.pixelSize: 9.5 * root.s
+                font.weight: Font.DemiBold
             }
         }
 
@@ -452,7 +346,7 @@ PillSurface {
                 width: 26 * root.s
                 height: 26 * root.s
                 radius: 7 * root.s
-                color: root.lastColor.length > 0 ? root.lastColor : Theme.tileBg
+                color: Shot.lastHex.length > 0 ? Shot.lastHex : Theme.tileBg
                 border.width: 1
                 border.color: Theme.border
             }
@@ -466,7 +360,7 @@ PillSurface {
                 spacing: 3 * root.s
 
                 Text {
-                    text: root.colorBusy ? "PICKING…" : "PICK FROM SCREEN"
+                    text: Shot.colorBusy ? "PICKING…" : "PICK FROM SCREEN"
                     color: Theme.cream
                     font.family: Theme.font
                     font.pixelSize: 9.5 * root.s
@@ -476,7 +370,7 @@ PillSurface {
                 }
                 Text {
                     width: parent.width
-                    text: root.lastColor.length > 0 ? root.lastColor + " copied" : "click, then click a pixel"
+                    text: Shot.lastHex.length > 0 ? Shot.lastHex + " copied" : "click, then click a pixel"
                     color: Theme.subtle
                     elide: Text.ElideRight
                     font.family: Theme.font
@@ -500,9 +394,12 @@ PillSurface {
 
             MouseArea {
                 anchors.fill: parent
-                enabled: !root.colorBusy
+                enabled: !Shot.colorBusy
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.run("color")
+                onClicked: {
+                    root.requestClose();
+                    Shot.color();
+                }
             }
         }
 

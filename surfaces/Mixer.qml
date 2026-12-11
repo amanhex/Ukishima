@@ -5,11 +5,12 @@ import "../Singletons"
 import "../components"
 
 /**
- * Mixer surface: header with the device picker and a Sound chip, and a row of
- * four vertical ink-faders wired to real hardware (brightness via ddcutil,
- * vibrance via nvibrant, volume and mic via Pipewire). Fills the lower body of
- * the pill. The wake / night-light / game-mode chips used to live here; they
- * moved to the Utilities surface, beside the tools they belong to.
+ * Mixer surface: header with the device picker, a Utilities chip and a Sound
+ * chip, and a row of four vertical ink-faders wired to real hardware
+ * (brightness via ddcutil, vibrance via nvibrant, volume and mic via Pipewire).
+ * Fills the lower body of the pill. The wake / night-light / game-mode chips
+ * used to live here; they moved to the Utilities surface, which this chip
+ * opens, beside the tools they belong to.
  */
 PillSurface {
     id: root
@@ -248,6 +249,12 @@ PillSurface {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6 * root.s
+            IconChip {
+                glyph: "wrench"
+                tipTitle: "Utilities"
+                tipDesc: "Screenshots, colour & quick toggles"
+                onToggled: root.requestSurface("utilities")
+            }
             IconChip {
                 glyph: "music"
                 tipTitle: "Sound"

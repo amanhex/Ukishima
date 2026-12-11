@@ -108,5 +108,7 @@ Calling a surface again toggles it closed. Most surface calls accept a monitor n
 - `wifi`, `bt`, `weather` — regular surfaces
 - `timer` — countdown timer
 - `utilities` / `tools` — screenshots, colour picker and quick toggles
+- `screenshot` — region screenshot (slurp) without opening a surface
+- `screenshotScreen` — capture the focused monitor without opening a surface
 
 Locking is started with `scripts/lock.sh`; it is not an IPC surface. `awww-daemon` can be started at login or left for the shell to start on demand.
