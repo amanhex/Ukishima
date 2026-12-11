@@ -299,6 +299,8 @@ ShellRoot {
         function scratch(mon: string): void { root.toggleSurface(mon, "scratch"); }
         function fileTray(mon: string): void { root.toggleSurface(mon, "filetray"); }
         function wallpaper(mon: string): void { root.toggleSurface(mon, "wallpaper"); }
+        function utilities(mon: string): void { root.toggleSurface(mon, "utilities"); }
+        function tools(mon: string): void { root.toggleSurface(mon, "utilities"); }
         function media(mon: string): void {
             if (Players.list.length > 0)
                 root.toggleSurface(mon, "media");

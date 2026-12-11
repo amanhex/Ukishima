@@ -176,7 +176,7 @@
       "id": "grim",
       "check": { "bin": "grim" },
       "pkg": ["grim"],
-      "why": "the screen capture behind the lock's capture backdrop — without it that backdrop falls back to the wallpaper",
+      "why": "the screen capture behind the lock's capture backdrop and the utilities screenshot/colour tools — without it those fall back or report a failure",
       "nudge": true
     },
     {

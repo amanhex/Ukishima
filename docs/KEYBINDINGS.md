@@ -105,6 +105,8 @@ Calling a surface again toggles it closed. Most surface calls accept a monitor n
 - `mixer` — audio mixer
 - `media` — media surface, when a player is running
 - `appearance`, `appcat`, `display`, `modules`, `theme`, `accent`, `glass`, `fontcolor`, `interface`, `rightclick`, `fontpicker`, `profile`, `update`, `locksettings` — settings pages
-- `wifi`, `bt`, `weather`, `timer` — regular surfaces
+- `wifi`, `bt`, `weather` — regular surfaces
+- `timer` — countdown timer
+- `utilities` / `tools` — screenshots, colour picker and quick toggles
 
 Locking is started with `scripts/lock.sh`; it is not an IPC surface. `awww-daemon` can be started at login or left for the shell to start on demand.

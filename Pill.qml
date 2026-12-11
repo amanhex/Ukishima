@@ -153,6 +153,7 @@ Item {
     readonly property bool powerOpen: surface === "power"
     readonly property bool mediaOpen: surface === "media"
     readonly property bool timerOpen: surface === "timer"
+    readonly property bool utilitiesOpen: surface === "utilities"
     readonly property bool linkOpen: surface === "link"
     readonly property bool weatherOpen: surface === "weather"
     readonly property bool wifiOpen: surface === "wifi"
@@ -570,6 +571,7 @@ Item {
     readonly property real btW: 286 * s
     readonly property real recorderW: 384 * s
     readonly property real sysmonW: 392 * s
+    readonly property real utilitiesW: 340 * s
     readonly property real settingsScale: 0.9
     readonly property real settingsW: 392 * s * settingsScale
     readonly property real profileW: 620 * s * settingsScale
@@ -654,6 +656,7 @@ Item {
         battery:   { size: () => Qt.size(batteryW, surfaceItem("battery").implicitHeight + 26 * s), ame: () => surfaceItem("battery") },
         recorder:  { size: () => Qt.size(recorderW, surfaceItem("recorder").implicitHeight + 33 * s), ame: () => surfaceItem("recorder") },
         sysmon:    { size: () => Qt.size(sysmonW, surfaceItem("sysmon").implicitHeight + 33 * s), ame: () => surfaceItem("sysmon") },
+        utilities: { size: () => Qt.size(utilitiesW, surfaceItem("utilities").implicitHeight + 28 * s), ame: () => surfaceItem("utilities") },
         appearance: { size: () => Qt.size(settingsW, surfaceItem("appearance").implicitHeight + 29 * s), ame: () => surfaceItem("appearance") },
         appcat:     { size: () => Qt.size(settingsW, surfaceItem("appcat").implicitHeight + 29 * s), ame: () => surfaceItem("appcat") },
         surfacestyles: { size: () => Qt.size(settingsW, surfaceItem("surfacestyles").implicitHeight + 29 * s), ame: () => surfaceItem("surfacestyles") },
@@ -698,6 +701,7 @@ Item {
         battery:    () => ldBattery,
         recorder:   () => ldRecorder,
         sysmon:     () => ldSysmon,
+        utilities:  () => ldUtilities,
         appearance: () => ldAppearance,
         appcat:     () => ldAppcat,
         display:    () => ldDisplay,
@@ -1465,6 +1469,8 @@ Item {
             return recorderIcon.mapToItem(pill, recorderIcon.width / 2, recorderIcon.height + drop * 0.55);
         if (soulTarget === "sysmon")
             return sysmonIcon.mapToItem(pill, sysmonIcon.width / 2, sysmonIcon.height + drop * 0.55);
+        if (soulTarget === "utilities")
+            return utilitiesIcon.mapToItem(pill, utilitiesIcon.width / 2, utilitiesIcon.height + drop * 0.55);
         if (soulTarget === "wallpaper")
             return wallpaperIcon.mapToItem(pill, wallpaperIcon.width / 2, wallpaperIcon.height + drop * 0.55);
         if (soulTarget === "clipboard")
@@ -3764,6 +3770,32 @@ Item {
                 }
 
                 Item {
+                    id: utilitiesIcon
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: Flags.pillShowUtilities
+                    width: 17 * pill.s
+                    height: 17 * pill.s
+
+                    GlyphIcon {
+                        anchors.fill: parent
+                        name: "grid"
+                        color: utilitiesArea.containsMouse ? Theme.cream : Theme.iconDim
+                        stroke: 1.7
+                    }
+
+                    MouseArea {
+                        id: utilitiesArea
+                        anchors.fill: parent
+                        anchors.margins: -6 * pill.s
+                        hoverEnabled: true
+                        enabled: hover.live
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: pill.requestSurface("utilities")
+                        onContainsMouseChanged: if (containsMouse) pill.soulTarget = "utilities"
+                    }
+                }
+
+                Item {
                     id: wallpaperIcon
                     anchors.verticalCenter: parent.verticalCenter
                     visible: Flags.pillShowWallpaper
@@ -3999,6 +4031,7 @@ Item {
             { name: "sysmon", glyph: "monitor", label: "System", on: Flags.pillShowSysmon },
             { name: "recorder", glyph: "video", label: "Record", on: Flags.pillShowRecorder },
             { name: "timer", glyph: "stopwatch", label: "Timer", on: Flags.pillShowTimer },
+            { name: "utilities", glyph: "grid", label: "Tools", on: Flags.pillShowUtilities },
             { name: "appearance", glyph: "cog", label: "Settings", on: true },
             { name: "power", glyph: "shutdown", label: "Power", on: Flags.pillShowPower }
         ]
@@ -4521,6 +4554,22 @@ sourceComponent: Media {
         sourceComponent: TimerSurface {
             s: pill.s
             open: pill.timerOpen
+            morphCloseness: pill.morphCloseness
+            onRequestClose: pill.requestClose()
+        }
+    }
+
+    Loader {
+        id: ldUtilities
+        parent: surfaceHost
+        active: false
+        anchors.fill: parent
+        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
+        opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
+        sourceComponent: Utilities {
+            s: pill.s
+            screenName: pill.screenName
+            open: pill.utilitiesOpen
             morphCloseness: pill.morphCloseness
             onRequestClose: pill.requestClose()
         }

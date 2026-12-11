@@ -5,10 +5,11 @@ import "../Singletons"
 import "../components"
 
 /**
- * Mixer surface: header with the device pickers and Keep-Awake / Night-light /
- * Game-mode chips, and a row of four vertical ink-faders wired to real
- * hardware (brightness via ddcutil, vibrance via nvibrant, volume and mic via
- * Pipewire). Fills the lower body of the pill.
+ * Mixer surface: header with the device picker and a Sound chip, and a row of
+ * four vertical ink-faders wired to real hardware (brightness via ddcutil,
+ * vibrance via nvibrant, volume and mic via Pipewire). Fills the lower body of
+ * the pill. The wake / night-light / game-mode chips used to live here; they
+ * moved to the Utilities surface, beside the tools they belong to.
  */
 PillSurface {
     id: root
@@ -252,28 +253,6 @@ PillSurface {
                 tipTitle: "Sound"
                 tipDesc: "Equalizer, apps & mic"
                 onToggled: root.requestSurface("sound")
-            }
-            IconChip {
-                glyph: "awake"
-                on: Flags.keepAwake
-                tipTitle: "Keep awake"
-                tipDesc: "Block sleep & screen-off"
-                onToggled: Flags.keepAwake = !Flags.keepAwake
-            }
-            IconChip {
-                glyph: "sun"
-                visible: Wm.caps.nightLight
-                on: Flags.nightLightMode !== "off"
-                tipTitle: "Night light"
-                tipDesc: "Warm the screen"
-                onToggled: NightLight.setMode(Flags.nightLightMode === "off" ? "on" : "off")
-            }
-            IconChip {
-                glyph: "gamepad"
-                on: Flags.gameMode
-                tipTitle: "Game mode"
-                tipDesc: Wm.caps.gameModeStrip ? "Strip effects, quiet the desktop" : "Quiet the desktop"
-                onToggled: Flags.gameMode = !Flags.gameMode
             }
         }
     }

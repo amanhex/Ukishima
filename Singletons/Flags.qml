@@ -74,6 +74,8 @@ Singleton {
     property alias dockOled: adapter.dockOled
     property alias recordCountdown: adapter.recordCountdown
     property alias recordDir: adapter.recordDir
+    //* Screenshot folder. Empty follows xdg-user-dir PICTURES/Screenshots.
+    property alias shotDir: adapter.shotDir
     property alias recordFps: adapter.recordFps
     property alias recordQuality: adapter.recordQuality
     property alias recordCursor: adapter.recordCursor
@@ -135,6 +137,7 @@ Singleton {
     property alias pillShowEmoji: adapter.pillShowEmoji
     property alias pillShowPower: adapter.pillShowPower
     property alias pillShowTimer: adapter.pillShowTimer
+    property alias pillShowUtilities: adapter.pillShowUtilities
     //* File tray icon in the hover row: files kept by reference, dragged out into apps.
     property alias pillShowFileTray: adapter.pillShowFileTray
 
@@ -243,6 +246,8 @@ Singleton {
             property bool dockOled: false
             property int recordCountdown: 5
             property string recordDir: ""
+            //* Screenshot folder override; empty means the XDG pictures dir plus /Screenshots.
+            property string shotDir: ""
             property int recordFps: 60
             property string recordQuality: "high"
             property bool recordCursor: true
@@ -283,6 +288,7 @@ Singleton {
             property bool pillShowEmoji: true
             property bool pillShowPower: true
             property bool pillShowTimer: true
+            property bool pillShowUtilities: true
             property bool pillShowFileTray: true
             //* Session lock: show the avatar above the username on lockscreen/LockSurface.qml.
             property bool lockShowAvatar: true

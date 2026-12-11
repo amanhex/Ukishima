@@ -24,6 +24,7 @@ SettingsSurface {
         { item: sysmonRow, kind: "toggle", get: function () { return Flags.pillShowSysmon; }, set: function (v) { Flags.pillShowSysmon = v; } },
         { item: recRow, kind: "toggle", get: function () { return Flags.pillShowRecorder; }, set: function (v) { Flags.pillShowRecorder = v; } },
         { item: timerRow, kind: "toggle", get: function () { return Flags.pillShowTimer; }, set: function (v) { Flags.pillShowTimer = v; } },
+        { item: utilitiesRow, kind: "toggle", get: function () { return Flags.pillShowUtilities; }, set: function (v) { Flags.pillShowUtilities = v; } },
         { item: wallRow, kind: "toggle", get: function () { return Flags.pillShowWallpaper; }, set: function (v) { Flags.pillShowWallpaper = v; } },
         { item: scratchRow, kind: "toggle", get: function () { return Flags.pillShowScratch; }, set: function (v) { Flags.pillShowScratch = v; } },
         { item: launchRow, kind: "toggle", get: function () { return Flags.pillShowLauncher; }, set: function (v) { Flags.pillShowLauncher = v; } },
@@ -72,6 +73,19 @@ SettingsSurface {
             s: root.s
             on: Flags.pillShowTimer
             onToggled: Flags.pillShowTimer = !Flags.pillShowTimer
+        }
+    }
+
+    SettingsRow {
+        id: utilitiesRow
+        surface: root
+        name: "Utilities"
+        icon: "grid"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.pillShowUtilities
+            onToggled: Flags.pillShowUtilities = !Flags.pillShowUtilities
         }
     }
 
