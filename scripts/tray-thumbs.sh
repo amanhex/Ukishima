@@ -15,8 +15,8 @@ fi
 
 case "$(printf '%s' "$src" | tr '[:upper:]' '[:lower:]')" in
     *.mp4 | *.mkv | *.webm | *.mov | *.avi | *.m4v)
-        ffmpeg -y -ss 1 -i "$src" -frames:v 1 -vf scale=320:-2 "$out.tmp.png" >/dev/null 2>&1 \
-            || ffmpeg -y -ss 0 -i "$src" -frames:v 1 -vf scale=320:-2 "$out.tmp.png" >/dev/null 2>&1
+        ffmpeg -y -ss 1 -i "$src" -frames:v 1 -vf scale=320:-2 "$out.tmp.png" >/dev/null 2>&1
+        [ -s "$out.tmp.png" ] || ffmpeg -y -ss 0 -i "$src" -frames:v 1 -vf scale=320:-2 "$out.tmp.png" >/dev/null 2>&1
         ;;
 esac
 
