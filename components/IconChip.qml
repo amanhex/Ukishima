@@ -3,13 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../Singletons"
 
-/**
- * Circular glyph chip for the wallpaper strip header and edges: the wallhaven
- * toggle, refresh, and prev/next paging all share this chrome (22px disc, a
- * centered glyph lit on hover — or by an external `glyphColor` binding, spinning
- * while `spinning`, optional tooltip). Anchors, z and visibility stay with the
- * caller; only the disc itself lives here.
- */
 Rectangle {
     id: chip
 

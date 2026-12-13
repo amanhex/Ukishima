@@ -5,11 +5,6 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "../lib/eq.js" as Eq
 
-/**
- * Sound state plus the EQ engine. The EQ is a smart filter-chain unit in front
- * of the default output, started as its own pipewire instance and driven live
- * through pw-cli, so anything playing on the system hears the same settings.
- */
 Singleton {
     id: root
 
@@ -40,7 +35,6 @@ Singleton {
     readonly property var source: Pipewire.defaultAudioSource
     readonly property string deviceKey: sink ? (sink.name || "") : ""
 
-    /** The running filter's capture node, null while the EQ is off or still starting. */
     readonly property var filterNode: {
         const all = Pipewire.nodes.values;
         for (let i = 0; i < all.length; i++) {
@@ -56,7 +50,6 @@ Singleton {
         return node ? (node.description || node.nickname || node.name || "") : "";
     }
 
-    /** Real output devices, never the per-app streams or the EQ filter node. */
     readonly property var outputSinks: {
         const out = [];
         const all = Pipewire.nodes.values;
@@ -69,7 +62,6 @@ Singleton {
         return out;
     }
 
-    /** Real input devices; the sink monitors Pipewire exposes alongside mics are dropped by name. */
     readonly property var inputSources: {
         const out = [];
         const all = Pipewire.nodes.values;
@@ -82,7 +74,6 @@ Singleton {
         return out;
     }
 
-    /** App playback streams, without our own filter output and pw-loopback helpers like DiscordOut. */
     readonly property var apps: {
         const out = [];
         const all = Pipewire.nodes.values;
@@ -98,7 +89,6 @@ Singleton {
         id: track
     }
 
-    /** Assigned from code, not a binding: a binding on this typed property re-evaluates to undefined during a config reload and logs a false alarm. */
     function syncTrack() {
         track.objects = [root.sink, root.source].concat(root.apps || []).filter(Boolean);
     }
@@ -139,7 +129,6 @@ Singleton {
     property string undoKey: ""
     readonly property string undoLabel: root.undoStack.length ? root.undoStack[root.undoStack.length - 1].label : ""
 
-    /** Push an undo step; a keyed change repeated while the coalesce timer runs folds into one step, so a fader drag undoes in one go. */
     function remember(key, label, restore) {
         if (key && key === root.undoKey && undoCoalesce.running) {
             undoCoalesce.restart();
@@ -150,7 +139,6 @@ Singleton {
         root.undoStack = root.undoStack.concat([{ label: label, restore: restore }]).slice(-30);
     }
 
-    /** Snapshot every persisted sound setting plus the output volume before a change, restored as one step. */
     function snapshot(key, label) {
         const snap = JSON.stringify({ eq: root.eq, modes: root.modes, devices: root.devices });
         const sink = root.sink;
@@ -217,7 +205,6 @@ Singleton {
             root.setCurrent(Object.assign({}, root.current, root.fromMode(m)));
     }
 
-    /** Write the device's current values back into the mode it came from. */
     function save() {
         root.snapshot("", "Save mode");
         const c = root.current;
@@ -226,7 +213,6 @@ Singleton {
         root.persist();
     }
 
-    /** New mode from the current sound, named "Custom N" with the first free N. */
     function add() {
         root.snapshot("", "New mode");
         let n = 1;
@@ -245,7 +231,6 @@ Singleton {
         root.persist();
     }
 
-    /** Rename a mode and every device that points at it; refuses empty or taken names. */
     function rename(from, to) {
         to = (to || "").trim();
         if (!to || to === from || root.findMode(to))
@@ -260,7 +245,6 @@ Singleton {
         return true;
     }
 
-    /** Built-in modes come back with their stock values, custom ones stay after them. */
     function restoreDefaults() {
         root.snapshot("", "Reset modes");
         const custom = root.modes.filter(m => !root.builtins.some(b => b.name === m.name));
@@ -268,14 +252,12 @@ Singleton {
         root.persist();
     }
 
-    /** Device boost in percent: extra gain in the filter chain, so the audio is louder without touching the volume level. */
     function setBoost(pct) {
         root.snapshot("", "Boost");
         root.assign("boost", pct);
         root.persist();
     }
 
-    /** Output device a stream plays on, with the EQ filter resolved to the device behind it. */
     function targetOf(stream) {
         const groups = Pipewire.linkGroups.values;
         for (let i = 0; i < groups.length; i++) {
@@ -286,7 +268,6 @@ Singleton {
         return null;
     }
 
-    /** Pin a stream to an output, or hand it back to the default when `node` is the default. */
     function route(stream, node) {
         const prev = root.targetOf(stream);
         root.remember("", "App output", () => {
@@ -307,7 +288,6 @@ Singleton {
         id: routeProc
     }
 
-    /** Live PipeWire volume or mute on a stream or source, with an undo step that puts the old value back. */
     function setNodeVolume(node, v, key, label) {
         if (!node || !node.audio)
             return;
@@ -330,7 +310,6 @@ Singleton {
         root.persist();
     }
 
-    /** Filter-chain params for the current sound, with a preamp that pulls boosted bands back under 0 dBFS, plus the device boost. */
     function params() {
         const c = root.current;
         let peak = Math.max(0, c.bass, c.treble);
@@ -358,11 +337,6 @@ Singleton {
         return "{ params = [ " + p.join(" ") + " ] }";
     }
 
-    /**
-     * Load the AutoEQ index, downloading it only when the cached copy is missing
-     * or older than 30 days by file mtime. There is no timer or background
-     * polling: this runs once, and only when the headphone picker is opened.
-     */
     function loadAeqIndex() {
         if (root.aeqIndex.length || root.aeqLoading)
             return;
@@ -486,13 +460,6 @@ Singleton {
         }
     }
 
-    /**
-     * Start or stop the EQ filter chain. sound/eq-run.sh owns the chain: it
-     * runs `pipewire -c eq.conf` detached (so a shell reload leaves it alone)
-     * and stops it once this shell process exits, so nothing is left behind in
-     * the graph and no service unit is needed. Idempotent: a pidfile marks the
-     * live chain, so repeated calls do not stack a duplicate.
-     */
     function engine() {
         engineProc.running = false;
         engineProc.command = ["sh", "-c",
@@ -515,17 +482,9 @@ Singleton {
         root.engine();
     }
 
-    /**
-     * Safety net for a reload or a crash: while the EQ is on but the filter
-     * node is missing from the graph, bring the chain back. Uses the node, not
-     * the launcher process, so it stops as soon as the chain is really up.
-     * The miss cap matters on a machine without PipeWire: `pipewire -c` fails
-     * at once there, so an uncapped retry would spawn a process every second.
-     */
     Timer {
         interval: 1000
         repeat: true
-        // Literal, not a binding: a binding here re-evaluates to undefined during a config reload and logs a false alarm.
         running: true
         onTriggered: {
             if (!root.eq || root.filterNode) {
@@ -561,9 +520,6 @@ Singleton {
                 root.devices = s.devices;
         } catch (e) {}
         root.syncTrack();
-        // Setting eq from the file fires onEqChanged, which is the single place
-        // that starts or stops the chain; calling engine() here too would race
-        // the pgrep guard and could spawn a second instance.
     }
 
     Process {

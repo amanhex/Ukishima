@@ -5,12 +5,6 @@ import ".."
 import "../../Singletons"
 import "../../lib/scratch.js" as ScratchNav
 
-/**
- * Chaldea "Cassette": the pad as a drawer list — numbered note rows under a
- * mono wordmark, with the pin, age and first line inline. Enter or a click
- * opens the shared note editor; Delete removes the highlighted row. `host` is
- * Scratchpad.
- */
 Item {
     id: cassette
 

@@ -4,13 +4,6 @@ import QtQuick
 import "../Singletons"
 import "../components"
 
-/**
- * 面 INTERFACE sub-surface: general shell behaviour that is not tied to the
- * clock, the theme or the dock — the UI scale, reduced motion, whether the pill
- * auto-hides, the memory saver, and the door to the right-click stops. Reached
- * from the Appearance index and folds back to it on the back chevron or an
- * empty click. Dock settings live on their own 泊 DOCK sub-surface.
- */
 SettingsSurface {
     id: root
 
@@ -45,12 +38,6 @@ SettingsSurface {
         }
     }
 
-    /**
-     * The pill's own animation feel, separate from the dock's: how fast
-     * and how shaped its morph, hover hop and hide/show run. Standard is
-     * the shipped motion; Snap runs it short and punchy, Float long and
-     * lazy, Bounce keeps the speed and overshoots into place.
-     */
     SettingsRow {
         id: motionStyleRow
         surface: root
@@ -106,11 +93,6 @@ SettingsSurface {
         }
     }
 
-    /**
-     * The right-click walk gets its own page rather than rows here: two
-     * dropdowns plus their captions would double this list, and the walk is
-     * its own idea (what a gesture opens) next to the pill's look-and-feel.
-     */
     SettingsRow {
         id: clickRow
         surface: root

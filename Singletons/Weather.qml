@@ -3,26 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-/**
- * Live weather for the pill's hover glance, served by Open-Meteo with no API key.
- * Location resolves once and is cached so a restart never re-hits the network for
- * coordinates: by default the city, latitude and longitude come from a keyless IP
- * lookup (ip-api), but a non-empty `Flags.weatherCity` override geocodes that name
- * via Open-Meteo's geocoder instead. Once coordinates are known the forecast runs
- * immediately and then every 20 minutes, exposing the current conditions plus a
- * 24-hour hourly strip.
- *
- * Everything is async through `Process` + `curl`, mirroring how Sysmon and Devices
- * fetch, so startup never blocks on a slow or absent connection. Every JSON parse
- * is guarded: a partial body or network blip leaves the last good values in place.
- * The last successful forecast is also cached to disk, so the instant the deferred
- * singleton arms on first hover the glance renders instantly from cache and the
- * fresh fetch lands ~1 second later in the background.
- *
- * Conditions render as on-brand kanji rather than icons — 晴 clear, 曇 cloud,
- * 雨 rain, 雪 snow, 霧 fog, 雷 thunder, 月 a clear night — keyed off the WMO weather
- * code via `glyphFor`, with `labelFor` giving the short english word.
- */
 Singleton {
     id: root
 
@@ -41,19 +21,8 @@ Singleton {
     property real lon: 0
     property bool located: false
 
-    /**
-     * Set the first time any weather UI is demanded (pill expands / a surface
-     * opens). Until then nothing touches the network: the chip renders from the
-     * disk cache, and the 20-minute refresh stays silent. This keeps the
-     * always-built chip layout-stable and instant from the first frame.
-     */
     property bool needed: false
 
-    /**
-     * Maps a WMO weather code to its on-brand kanji. Clear skies show 月 at night
-     * so the glance reads day-versus-night at a glance; every other condition is
-     * the same glyph round the clock.
-     */
     function glyphFor(code, day) {
         if (code === 0)
             return day ? "sun" : "moon";
@@ -70,7 +39,6 @@ Singleton {
         return "cloud";
     }
 
-    /** Short english word for a WMO weather code, for labels and accessibility. */
     function labelFor(code) {
         if (code === 0)
             return "Clear";
@@ -87,15 +55,10 @@ Singleton {
         return "Cloudy";
     }
 
-    /** Persist resolved coordinates so a restart skips the location round-trip. */
     function writeLoc() {
         locCache.setText(JSON.stringify({ city: root.city, lat: root.lat, lon: root.lon }));
     }
 
-    /**
-     * Persists the last good forecast so a fresh session shows conditions instantly
-     * instead of a blank chip while the first fetch runs.
-     */
     function writeWeather() {
         weatherCache.setText(JSON.stringify({
             tempNow: root.tempNow,
@@ -106,10 +69,6 @@ Singleton {
         }));
     }
 
-    /**
-     * Applies the cached forecast synchronously (blockLoading) at instantiation.
-     * No network is touched; the in-flight fetch overwrites these within ~1 s.
-     */
     function loadWeatherCache() {
         try {
             var c = JSON.parse(weatherCache.text());
@@ -129,7 +88,6 @@ Singleton {
         wxProc.running = true;
     }
 
-    /** First weather demand arms the network path (loads fresh data on hover). */
     onNeededChanged: {
         if (root.needed) {
             if (root.located)
@@ -139,11 +97,6 @@ Singleton {
         }
     }
 
-    /**
-     * Loads cached coordinates synchronously (blockLoading) but defers location
-     * lookup and the forecast fetch until `needed` (first hover / surface open).
-     * The cached forecast already made `ready` true, so the arm shows instantly.
-     */
     Component.onCompleted: {
         root.loadWeatherCache();
         try {
@@ -171,7 +124,6 @@ Singleton {
         printErrors: false
     }
 
-    /** Resolve coordinates: geocode the manual city override, else fall back to IP. */
     function locate() {
         if (!root.needed)
             return;

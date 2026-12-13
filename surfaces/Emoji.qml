@@ -6,12 +6,6 @@ import "../Singletons"
 import "../lib/emoji.js" as EmojiData
 import "../components"
 
-/**
- * Emoji surface: a search field over the bundled emoji table, drawn as one of
- * the pill's surfaces. Typing filters on the emoji's name and keywords, the
- * arrows walk the grid, Return or a click copies the glyph to the clipboard and
- * closes, so it pastes into whatever app has focus next. Esc dismisses.
- */
 PillSurface {
     id: root
 
@@ -25,7 +19,6 @@ PillSurface {
     readonly property var results: EmojiData.search(query)
     readonly property int totalCount: EmojiData.all().length
 
-    /** Seven glyphs across the 360px card. */
     readonly property int columns: 7
 
     function focusField() { search.input.forceActiveFocus(); }
@@ -120,12 +113,6 @@ PillSurface {
         boundsBehavior: Flickable.StopAtBounds
         model: root.results.length
 
-        /**
-         * Square cells at `columns` across, then stretched by at most one row's
-         * share so the viewport always ends on a whole row: a partially cut row
-         * reads as a broken picker, not as a scroll hint. Both bindings are live
-         * on `s`, so every interface size keeps the glyphs centred in their cells.
-         */
         readonly property real colW: Math.max(1, width / root.columns)
         readonly property int rows: Math.max(1, Math.floor(height / colW))
 

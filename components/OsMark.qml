@@ -2,16 +2,6 @@ import QtQuick
 import Quickshell.Io
 import "../Singletons"
 
-/**
- * The OS brand mark that opens the profile surface: a small filled distro logo
- * leading the expanded pill like the logo at the left end of a waybar. The logo
- * is picked at load time from /etc/os-release — the shell's one brand element,
- * so it should match whatever the host actually runs. Distro ID looks up a glyph
- * in the baked set (arch, debian, fedora, ubuntu, nixos, gentoo); unknown IDs
- * fall back through ID_LIKE (manjaro → arch, pop → ubuntu …) and finally to the
- * generic linux penguin, so a derivative or uncommon distro still gets a mark.
- * Dim at rest, cream under the pointer.
- */
 Item {
     id: root
 
@@ -21,7 +11,6 @@ Item {
     width: 14 * root.s
     height: 14 * root.s
 
-    //* Distro ID (or an ID_LIKE entry) → baked glyph name. Everything else gets "linux".
     readonly property var distros: ({
         "arch": "arch",
         "debian": "debian",

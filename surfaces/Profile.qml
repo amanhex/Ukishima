@@ -7,38 +7,13 @@ import Quickshell.Widgets
 import "../Singletons"
 import "../components"
 
-/**
- * 我 PROFILE sub-surface: who is at this machine. Horizontal card —
- * avatar (from the lock's avatar setting) with the login name under it on the
- * left, live system facts on the right.
- * Reached from the pill's monitor icon and folds back to the hover pill on
- * the back chevron or an empty click.
- *
- * Each fact row is a small caps label plus its value (host, kernel, WM,
- * shell, GPU on the left; uptime, CPU, packages, memory, disk on the right),
- * sharing one text baseline so the values sit on a line.
- * Nothing here is editable, so the row registry stays empty and the pill's
- * row-soul never lands: the profile is read-only info, not settings.
- * Distro et al are read live rather than stored — a machine that changes
- * kernels should not need the profile edited to stay true.
- */
 SettingsSurface {
     id: root
 
     backSurface: ""
 
-    // Purely informational — no rows for the keyboard cursor to walk.
     rows: []
-    // ── Avatar: the lock's avatar setting, nothing else ───────────────────
 
-    /**
-     * Avatar path, or "" for none. There is deliberately no ~/.face* probe:
-     * the lock dropped that i3lock convention (see LockSurface.facePath), and
-     * the profile was the last surface still auto-picking an image nobody
-     * configured. `lockShowAvatar` gates it too, so turning the avatar off in
-     * settings hides it here as well. The settings field expands `~` before
-     * storing, but flags.json can be hand-edited, so expand again.
-     */
     readonly property string facePath: {
         if (!Flags.lockShowAvatar)
             return "";
@@ -52,7 +27,6 @@ SettingsSurface {
         return t;
     }
 
-    // ── Live system facts ──────────────────────────────────────────────
 
     property string distro: ""
     property string distroId: ""
@@ -76,12 +50,6 @@ SettingsSurface {
         }
     }
 
-    /**
-     * Distro logo, auto-detected from the os-release ID and rendered as the
-     * matching `linux-*` glyph from the JetBrainsMono Nerd Font. CachyOS maps
-     * to linux-cachyos, arch to linux-archlinux, and so on; anything unmapped
-     * falls back to the tux penguin so an unknown distro still gets a mark.
-     */
     readonly property var distroGlyphs: ({
         "cachyos": 0xf385, "arch": 0xf303, "ubuntu": 0xf31b, "debian": 0xf306,
         "fedora": 0xf30a, "nixos": 0xf313, "manjaro": 0xf312, "garuda": 0xf337,
@@ -117,19 +85,12 @@ SettingsSurface {
     readonly property string userName: Quickshell.env("USER") || Quickshell.env("LOGNAME") || ""
     readonly property string wmName: Quickshell.env("XDG_CURRENT_DESKTOP") || (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ? "Hyprland" : "")
 
-    /** First VGA/3D/display controller line from lspci, else "". */
     property string gpuRaw: ""
     Process {
         running: true
         command: ["sh", "-c", "lspci 2>/dev/null | grep -iE 'VGA|3D controller|Display controller' | head -n 1"]
         stdout: SplitParser { onRead: (line) => root.gpuRaw = line.trim() }
     }
-    /**
-     * GPU model, e.g. "Lucienne". Same trim treatment as the CPU: strip the
-     * bus address and class ("04:00.0 VGA compatible controller: "), the
-     * vendor ("Advanced Micro Devices, Inc. [AMD/ATI]"), and the revision
-     * ("(rev c1)"), so the value stays a chip name, not a PCI sentence.
-     */
     readonly property string gpu: {
         let t = root.gpuRaw.replace(/^[0-9a-fA-F:.]+\s+.*?:\s*/, "");
         t = t.replace(/^(Advanced Micro Devices,?\s*Inc\.?(\s*\[AMD\/ATI\])?|NVIDIA Corporation|Intel Corporation)\s*/i, "");
@@ -137,7 +98,6 @@ SettingsSurface {
         return t.trim();
     }
 
-    //* Seconds since boot, from /proc/uptime's first field.
     property real uptimeSec: 0
     FileView {
         id: procUptime
@@ -159,7 +119,6 @@ SettingsSurface {
         return m + "m";
     }
 
-    /** Installed package count, whichever package manager exists. */
     property string pkgCount: ""
     Process {
         running: true
@@ -167,13 +126,6 @@ SettingsSurface {
         stdout: SplitParser { onRead: (line) => root.pkgCount = line.trim() }
     }
 
-    /**
-     * CPU model name, e.g. "Ryzen 7 5700U". Taken from /proc/cpuinfo and
-     * trimmed to the part that identifies the chip: the vendor prefix
-     * ("AMD", "Intel") and the integrated-graphics suffix ("with Radeon
-     * Graphics", "with Intel UHD Graphics") are noise on a card this size,
-     * and leaving them in would triple the value column's width.
-     */
     property string cpu: ""
     FileView {
         id: procCpuinfo
@@ -184,14 +136,12 @@ SettingsSurface {
             if (!m)
                 return;
             let name = m[1].trim();
-            // Drop the vendor word and any trailing integrated-GPU clause.
             name = name.replace(/^(AMD|Intel|Apple|AuthenticAMD)\s+/i, "");
             name = name.replace(/\s+with\s+.*(Graphics|graphics)$/i, "");
             root.cpu = name;
         }
     }
 
-    /** Used / total RAM in GiB, from /proc/meminfo. */
     property string memUsed: ""
     FileView {
         id: procMeminfo
@@ -209,7 +159,6 @@ SettingsSurface {
         }
     }
 
-    /** Root filesystem used / total, in GiB, so it reads like MEMORY. */
     property string diskUsed: ""
     Process {
         running: true
@@ -229,7 +178,6 @@ SettingsSurface {
         anchors.rightMargin: 18 * root.s
         implicitHeight: Math.max(avatarCol.implicitHeight, factsCol.implicitHeight)
 
-        // Avatar + name, vertically centred against the info block.
         Column {
             id: avatarCol
             anchors.left: parent.left
@@ -251,9 +199,6 @@ SettingsSurface {
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     visible: status === Image.Ready
-                    // Decode at the displayed size (2x for HiDPI) instead of
-                    // scaling the full image on every paint — that is what
-                    // made the avatar look soft/blurred.
                     sourceSize: Qt.size(144 * root.s, 144 * root.s)
                 }
 
@@ -280,8 +225,6 @@ SettingsSurface {
             }
         }
 
-        // Facts: distro heading on top, then two label:value columns so
-        // the card stays wide and short instead of one tall list.
         Column {
             id: factsCol
             anchors.left: avatarCol.right
@@ -304,9 +247,6 @@ SettingsSurface {
                     font.letterSpacing: 1 * root.s
                     width: 64 * root.s
                     anchors.left: parent.left
-                    // Small label and bigger value share one text baseline,
-                    // not the row's vertical center — the centering is what
-                    // made the values look off-line.
                     anchors.baseline: valueText.baseline
                 }
                 Text {

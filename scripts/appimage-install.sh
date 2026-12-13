@@ -1,18 +1,4 @@
 #!/usr/bin/env bash
-#
-# AppImage installer for the pill launcher. Given a dropped .AppImage it copies
-# the binary into ~/Applications, pulls the bundled name and icon out of the
-# squashfs, writes a .desktop entry the launcher can rank, and records the paths
-# in a small registry so the entry can be renamed or removed later.
-#
-# The metadata pass runs the dropped file with `--appimage-extract`, so an
-# AppImage is trusted to the same degree as double-clicking it would be.
-#
-# Usage:
-#   appimage-install.sh install <path-to.AppImage>   -> prints "<slug>\t<name>\t<new|updated|reinstalled>"
-#   appimage-install.sh remove  <slug>
-#   appimage-install.sh rename  <slug> <new name>
-#
 set -euo pipefail
 
 data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -30,9 +16,6 @@ trap cleanup EXIT
 
 die() { echo "$1" >&2; exit 1; }
 
-# Drop architecture and pure-version tokens (1.2.3, v2) but keep name tokens that
-# carry letters, so "1Password" and "v2ray" survive while "Krita-5.2.0-x86_64"
-# reduces to "Krita".
 strip_tokens() {
 	local base="$1" out="" tok low
 	base="${base%.AppImage}"
@@ -95,8 +78,6 @@ install_appimage() {
 	dest="$apps_dir/$fname"
 	slug="$(slugify "$fname")"
 
-	# Skip the copy when the drop already lives in ~/Applications, else cp aborts
-	# copying a file onto itself.
 	[ "$src" -ef "$dest" ] || cp -f "$src" "$dest"
 	chmod +x "$dest"
 
@@ -117,8 +98,6 @@ install_appimage() {
 	fi
 	[ -n "$name" ] || name="$(prettify "$fname")"
 
-	# Stable identity so a new version replaces the old, but a different app that
-	# happens to slugify the same gets its own numbered key instead of clobbering.
 	local appid="${wmclass:-${name:-$slug}}"
 	local action prevPath prevId
 	prevPath="$(jq -r --arg s "$slug" '.[$s].appimagePath // empty' "$registry")"
@@ -165,14 +144,9 @@ install_appimage() {
 	printf '%s\t%s\t%s\n' "$slug" "$name" "$action"
 }
 
-# Pick the best icon out of an extracted squashfs and copy it to the icon dir.
-# Prefers a scalable svg, then the largest raster in the theme, then the bundled
-# .DirIcon, then any loose image at the squashfs root.
 install_icon() {
 	local root="$1" iconname="$2" slug="$3" found="" sz
 
-	# Clear any prior icon first so an update whose new bundle ships none does not
-	# keep showing the stale one.
 	rm -f "$icon_dir/$slug.png" "$icon_dir/$slug.svg"
 
 	case "$iconname" in */*) iconname="${iconname##*/}" ;; esac
@@ -209,8 +183,6 @@ remove_appimage() {
 	icon="$(jq -r --arg s "$slug" '.[$s].iconPath // empty' "$registry")"
 	desktop="$(jq -r --arg s "$slug" '.[$s].desktopPath // empty' "$registry")"
 	if [ -n "$appimg" ]; then
-		# extract installs record a directory tree under $apps_dir; wipe the whole
-		# tree for those, but never rm -rf a stray path outside it.
 		local real="" appsreal
 		[ -d "$appimg" ] && real="$(realpath "$appimg" 2>/dev/null || true)"
 		appsreal="$(realpath "$apps_dir" 2>/dev/null || echo "$apps_dir")"

@@ -5,53 +5,24 @@ import QtQuick.Controls
 import "../Singletons"
 import "../components"
 
-/**
- * 彩 ACCENT sub-surface: the optional accent override. A custom hex pins the
- * warm family (glow, verm ramps, flame ink, today cell) to one colour that wins
- * over whatever the Light/Dark/default, the wallpaper accent or the manual hue
- * would pick. The row pairs a live swatch preview with the Custom toggle and
- * unfolds hue/saturation sliders, a live swatch and a hex field for exact entry.
- * Reached from the Appearance index and folds back to it on the back chevron or
- * an empty click.
- *
- * The sliders are native QtQuick Controls sliders that recolor live while the
- * drag is held and always re-commit on release (`onMoved`), so a fast scrub can
- * never be lost to the adapter's async write.
- */
 SettingsSurface {
     id: root
 
     backSurface: "appcat"
 
-    /** Accent override on: a custom hex is pinned and wins over every palette mode. */
     readonly property bool accentCustom: Flags.accentOverride.length > 0
 
-    /** The live accent colour — the pinned hex when custom, else the scheme's. */
     readonly property color accentColorValue: root.accentCustom ? Flags.accentOverride : Theme.accent
-    /* QML color hsl* are 0-1 fractions in this build (not 0-359/0-255); the
-     * guards collapse undefined hues (grayscale/black report NaN) to 0.
-     * The sat/light values carry a visibility floor: with only hue and
-     * saturation sliders there is no lightness control, so a black or grey
-     * accent typed into the hex field would otherwise be unmovable — every
-     * drag would write black again. Flooring the working sat/light makes any
-     * slider change from a degenerate accent land on a clearly visible colour. */
     readonly property real accentHue01: accentColorValue.hslHue >= 0 ? Math.min(1, accentColorValue.hslHue) : 0
     readonly property real accentSat01: accentColorValue.hslSaturation >= 0 ? Math.max(0.3, Math.min(1, accentColorValue.hslSaturation)) : 0.3
     readonly property real accentLight01: accentColorValue.hslLightness >= 0 ? Math.max(0.35, Math.min(1, accentColorValue.hslLightness)) : 0.35
-    /* The knob fill stays a fixed light grey instead of the live colour so the
-     * circle never disappears into the track it sits on (the track paints the
-     * picked colour, so a self-tinted knob would blend right in). A soft dark
-     * ring keeps the edge visible even over the lightest track segments. */
     readonly property color sliderKnob: "#e6e6e6"
     readonly property color sliderKnobRing: Qt.rgba(0, 0, 0, 0.45)
 
-    /* The one hex conversion lives in Theme; see `hexUpper` there for why it is
-     * not a private copy per surface. */
     function rgbHex(c) {
         return Theme.hexUpper(c);
     }
 
-    /** Row caption: custom state, plus the scheme accent when following it. */
     readonly property string accentSub: root.accentCustom
         ? "Custom · " + Flags.accentOverride.toUpperCase()
         : ("Follows theme · " + root.rgbHex(Theme.accent))
@@ -67,11 +38,8 @@ SettingsSurface {
         }
     }
 
-    /** Rebuild the pinned hex from hue (0-359) / sat (0-1) / light (0-1). */
     function setAccentHsl(hDeg, s01, l01) {
         var hue01 = Math.max(0, Math.min(1, hDeg / 360));
-        /* Floor sat/light so a drag from a degenerate (black/gray) seed never
-         * writes #000000 — the sliders must always produce a visible colour. */
         var col = Qt.hsla(hue01, Math.max(0.05, Math.min(1, s01)), Math.max(0.05, Math.min(1, l01)), 1);
         Flags.accentOverride = root.rgbHex(col);
     }
@@ -84,13 +52,6 @@ SettingsSurface {
     title: "ACCENT"
     showBack: true
 
-    /**
-     * Accent color: an optional user hex that wins over the Light/Dark default,
-     * the wallpaper accent and the manual hue for every warm token (glow,
-     * verm ramps, flame ink). Turning Custom on seeds from the current scheme
-     * accent and unfolds the picker below. The chip in the row previews the
-     * live accent either way.
-     */
     SettingsRow {
         id: accentRow
         surface: root
@@ -127,13 +88,6 @@ SettingsSurface {
         }
     }
 
-    /**
-     * The accent picker, folded shut unless Custom is on. Hue and saturation
-     * are native QtQuick Controls sliders: they recolor live while held
-     * (`pressed`) and re-commit on release (`onMoved`) so the final position
-     * always lands. The row beneath pairs a live swatch with the hex field
-     * for exact entry, and typing keeps both sliders in sync.
-     */
     Item {
         id: accentSection
         width: parent.width
@@ -302,10 +256,6 @@ SettingsSurface {
                     onAccepted: commit()
                     onEditingFinished: commit()
 
-                    /* Enter/Space must apply, not leak into the surface's row
-                     * activation (which would flip the Custom toggle and revert
-                     * the hex). Accepting the key at the field stops it before
-                     * the shell's settings-activate handler sees it. */
                     Keys.onPressed: (e) => {
                         if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
                             commit();

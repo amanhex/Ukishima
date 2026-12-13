@@ -4,17 +4,11 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * Chaldea "Title": typography leads. CPU is the hero readout, the other dials
- * sit as a secondary row, and the stat strip and speed test share the foot.
- * `host` is SysmonSurface.
- */
 Item {
     id: titleStyle
 
     property var host: null
     readonly property real s: titleStyle.host ? titleStyle.host.s : 1
-    /** The surface's own margins are the outer padding; designs add none. */
     readonly property real pad: 0
     readonly property color accent: Theme.vermLit
     readonly property color line: Theme.border

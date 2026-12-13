@@ -11,32 +11,15 @@ import "../components/media"
 import "../lib/format.js" as Fmt
 import "../lib/util.js" as Util
 
-/**
- * Now-playing card. A small square cover floats detached on the left; the
- * middle stacks the source line, title, artist·album and the seek seam with
- * the transport controls; the right end carries three minimal live reads —
- * network speed, the first connected Bluetooth device with battery, and the
- * toggle that keeps the pill expanded. Nothing bleeds off the card and no
- * cover wash tints it, so the background stays the theme gradient. The seam's
- * brush head docks the pill's soul bead (Ame). Now-playing data comes from
- * [[Players]]; with several players running the source token glows into a
- * bubble that opens a picker.
- */
 PillSurface {
     id: root
 
-    /**
-     * Surface design, chosen on the Surface Styles page: "default" is the
-     * pill's own card; the rest are Chaldea-inspired layouts — "rail",
-     * "sleeve", "ledger", "matrix", "title".
-     */
     readonly property string style: {
         var v = Flags.styleMedia;
         return ["rail", "sleeve", "ledger", "matrix", "title"].indexOf(v) >= 0 ? v : "default";
     }
     readonly property bool chaldeaStyle: root.style !== "default"
 
-    /** xesam track number for the Chaldea readouts, zero-padded or "--". */
     readonly property string trackNo: {
         if (!root.hasPlayer || !root.player.metadata)
             return "--";
@@ -46,27 +29,19 @@ PillSurface {
         return n < 10 ? "0" + n : String(n);
     }
 
-    /** Playback state word for the Chaldea headers. */
     readonly property string status: !root.hasPlayer
         ? "IDLE"
         : root.playing
             ? "PLAYING"
             : (root.player.playbackState === MprisPlaybackState.Stopped ? "STOPPED" : "PAUSED");
 
-    /** Squared top corners when the pill is in strip mode; 0 = rounded everywhere. */
     property real topFlat: 0
     Behavior on topFlat { NumberAnimation { duration: Motion.morph; easing.type: Motion.easeMorph; easing.bezierCurve: Motion.morphCurve } }
 
-    /** Pin state: the right-end toggle keeps the expanded pill open after the card closes. */
     property bool pinned: false
 
     signal requestExpand()
 
-    /**
-     * With expandTo "media" the card is hover-driven in every auto-hide mode:
-     * leaving it (past a small margin + grace window) closes the surface again
-     * so the pill shrinks back to rest (or hides). Pinning disarms the guard.
-     */
     Timer {
         id: leaveGuardT
         interval: 120
@@ -94,7 +69,6 @@ PillSurface {
     readonly property bool live: Players.live
     readonly property string serviceLabel: Players.serviceLabel
 
-    /** artist · album, whichever of the two exists */
     readonly property string sub: {
         var parts = [];
         if (root.artist.length > 0) parts.push(root.artist);
@@ -102,7 +76,6 @@ PillSurface {
         return parts.join(" · ");
     }
 
-    /** Loop toggle. MprisLoopState walks None -> Track -> Playlist -> None. */
     readonly property bool loopOk: hasPlayer && root.player.loopSupported && root.player.canControl
     readonly property bool loopNone: !hasPlayer || !root.loopOk || root.player.loopState === MprisLoopState.None
     readonly property bool loopTrack: hasPlayer && root.loopOk && root.player.loopState === MprisLoopState.Track
@@ -117,7 +90,6 @@ PillSurface {
             root.player.loopState = MprisLoopState.None;
     }
 
-    /** Live throughput (MB/s) read straight from /proc/net/dev while the card is open. */
     property real netDown: 0
     property real netUp: 0
     property bool netOk: false
@@ -133,7 +105,6 @@ PillSurface {
         return (kb >= 10 ? Math.round(kb) : kb.toFixed(1)) + "K";
     }
 
-    /** First connected Bluetooth device plus its battery, when BlueZ reports one. */
     readonly property var btDevices: (typeof Bluetooth !== "undefined" && Bluetooth && Bluetooth.devices) ? Bluetooth.devices.values : []
     readonly property var btConnected: {
         var out = [];
@@ -206,11 +177,6 @@ PillSurface {
         return "bluetooth";
     }
 
-    /**
-     * Art only decodes while this monitor's surface is open, keyed on the track
-     * so a browser reusing one file path still reloads on a new song. The shared
-     * url means every monitor shows the same cover, never a stale neighbour.
-     */
     readonly property string coverSource: {
         if (!root.active)
             return "";
@@ -219,7 +185,6 @@ PillSurface {
             return u.indexOf("file:") === 0 ? u + "#" + Players.trackKey : u;
         return Players.appIconFor(root.player);
     }
-    /** Latched on first decode so the fallback glyph doesn't flash back while a track change reloads behind the retained cover. */
     property bool everReady: false
     onCoverSourceChanged: if (coverSource.length === 0) everReady = false
 
@@ -230,13 +195,11 @@ PillSurface {
     property bool dragging: false
     readonly property real frac: dragging ? dragFrac : playFrac
 
-    /** Source picker is open; only reachable when more than one player runs. */
     property bool picking: false
     readonly property bool canPick: Players.pickable.length > 1
     onCanPickChanged: if (!canPick) picking = false
     onPickingChanged: if (picking) pickFlick.contentX = 0
 
-    /** Card geometry tokens, all scaled to the monitor. */
     readonly property real pad: 12 * s
     readonly property real artSize: 88 * s
     readonly property real artMargin: 16 * s
@@ -431,11 +394,6 @@ PillSurface {
         topLeftRadius: radius * (1 - root.topFlat)
         topRightRadius: radius * (1 - root.topFlat)
 
-        /**
-         * The surface card is the clear material: more see-through than the
-         * body, with a veil so title/artist copy keeps contrast on bright
-         * wallpapers. Falls back to the exact legacy opaque card when glass is off.
-         */
         style: "clear"
         legacyOpacity: 1
         accent: 0.09
@@ -443,7 +401,6 @@ PillSurface {
         borderColor: Theme.frameBorder
     }
 
-    /** Square cover floating detached from every edge. */
     Item {
         id: art
         anchors.left: parent.left
@@ -471,7 +428,6 @@ PillSurface {
                 anchors.fill: parent
                 source: root.coverSource
                 sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
-                /** Whole cover when close to square; only extreme art is cropped. */
                 readonly property real coverAspect: (implicitWidth > 0 && implicitHeight > 0)
                     ? implicitWidth / implicitHeight : 1
                 fillMode: (coverAspect > 2 || coverAspect < 0.5)
@@ -488,7 +444,6 @@ PillSurface {
             }
         }
 
-        /** No art yet: a small equalizer while playing, a note glyph otherwise. */
         Item {
             anchors.fill: parent
             visible: !root.everReady
@@ -529,7 +484,6 @@ PillSurface {
         }
     }
 
-    /** Right-end rail: wifi speed, connected bluetooth device with power, pin toggle. */
     Item {
         id: infoStack
         anchors.right: parent.right
@@ -609,7 +563,6 @@ PillSurface {
         spacing: 3 * root.s
         visible: !root.chaldeaStyle
 
-        /** Source line: plain service, or the glowing picker bubble when several players run. */
         Item {
             id: srcHeader
             anchors.left: parent.left
@@ -801,7 +754,6 @@ PillSurface {
             visible: text.length > 0
         }
 
-        /** Seek row: position, the wave seam, duration, loop toggle. */
         Item {
             id: seekRow
             anchors.left: parent.left
@@ -819,7 +771,6 @@ PillSurface {
                 font.features: { "tnum": 1 }
             }
 
-            /** Loop chip: Off / Track (single-repeat / Playlist. */
             Item {
                 id: loopBtn
                 anchors.right: parent.right
@@ -989,7 +940,6 @@ PillSurface {
             }
         }
 
-        /** Transport: kanji-skip, the play/pause seal, kanji-next. */
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 12 * root.s
@@ -1063,10 +1013,6 @@ PillSurface {
         }
     }
 
-    /** ------------------------------------------------------------------
-     * Chaldea surface styles: one design component, selected on the
-     * Surface Styles page. The pill's own card above stays the "default".
-     * ------------------------------------------------------------------ */
     Loader {
         anchors.fill: parent
         active: root.chaldeaStyle
@@ -1084,7 +1030,6 @@ PillSurface {
     Component { id: matrixDesign; MediaMatrix { host: root } }
     Component { id: titleDesign; MediaTitle { host: root } }
 
-    /** Chaldea chassis ticks: four red alignment marks inset from the corners. */
     Item {
         anchors.fill: parent
         visible: root.chaldeaStyle

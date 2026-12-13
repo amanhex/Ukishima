@@ -8,7 +8,6 @@ root="$HOME/.local/share/quickshell/ukishima"
 state="${XDG_STATE_HOME:-$HOME/.local/state}"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}"
 
-# Refuse unexpected storage roots and symlinked components before deleting.
 for base in "$HOME" "$state" "$cache"; do
   case "$base" in
     '' | / | . | ..) printf 'Unsafe storage path: %s\n' "$base" >&2; exit 1 ;;
@@ -28,8 +27,6 @@ for path in "$HOME/.local" "$HOME/.local/share" "$HOME/.local/share/quickshell" 
     exit 1
   fi
 done
-# Custom XDG paths can have symlinked parents. Check those too, but stop at HOME
-# so a symlinked HOME is not newly rejected.
 for target in "$state" "$cache"; do
   parent=$(dirname -- "$target")
   while [ "$parent" != / ] && [ "$parent" != "$HOME" ]; do
@@ -48,8 +45,6 @@ if [ -e "$root" ]; then
     exit 1
   fi
 
-  # A normal install is a clean official master checkout. Anything else may be
-  # a development checkout with work worth keeping.
   if [ -e "$root/.git" ]; then
     command -v git >/dev/null 2>&1 || {
       printf 'Refusing to remove a git checkout without git available to verify it: %s\n' "$root" >&2
@@ -152,9 +147,6 @@ fi
 
 rm -rf -- "$state/ukishima" "$cache/ukishima"
 
-# Remove only known legacy files outside the Ukishima state directory. The
-# calendar file is the sole Ukishima-owned file in the shared legacy pill dir.
-# rm -f unlinks a symlink itself, not its target.
 shopt -s nullglob
 legacy_files=(
   "$state/ukishima-wallpaper-dir" \

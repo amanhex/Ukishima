@@ -4,15 +4,6 @@ import QtQuick
 import "../Singletons"
 import "../components"
 
-/**
- * 相 APPEARANCE sub-index: the appearance category inside Settings. Four tiles
- * carry the pill's look — THEME (light, dark, dynamic or manual), ACCENT (the
- * warm-colour override), GLASS (pill material and copy contrast) and FONT COLOUR
- * (the text-family override) — plus a SURFACE STYLES tile that opens the
- * per-surface variant pickers. Reached from the Settings index and folds back to
- * it on the back chevron or an empty click; picking a tile morphs into that
- * surface.
- */
 SettingsSurface {
     id: root
 

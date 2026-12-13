@@ -4,12 +4,6 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * Chaldea "Ledger": two ruled columns. The left is the record — cover, album
- * and artist stamped under "NOW SELECTED"; the right is the deck — track
- * title, the source picker, transport, seek, and the live status line. `host`
- * is Media.
- */
 Item {
     id: ledger
 
@@ -31,7 +25,6 @@ Item {
         color: ledger.line
     }
 
-    /** Left column: cover with its ledger notes beside it, stamped at the foot. */
     Item {
         anchors.left: parent.left
         anchors.leftMargin: ledger.pad
@@ -130,7 +123,6 @@ Item {
         }
     }
 
-    /** Right column: deck. */
     Column {
         anchors.left: divider.right
         anchors.leftMargin: 10 * ledger.s

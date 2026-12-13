@@ -4,16 +4,11 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * Chaldea "Rail": a slim console strip. A header line, one level bar per dial,
- * a stat strip, and the speed test at the foot. `host` is SysmonSurface.
- */
 Item {
     id: rail
 
     property var host: null
     readonly property real s: rail.host ? rail.host.s : 1
-    /** The surface's own margins are the outer padding; designs add none. */
     readonly property real pad: 0
     readonly property color accent: Theme.vermLit
     readonly property color line: Theme.border

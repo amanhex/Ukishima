@@ -4,13 +4,6 @@ import QtQuick
 import QtQuick.Controls
 import "../Singletons"
 
-/**
- * Manual #hex entry row shared by the dock's and the pill's manual-palette
- * rows: an underlined field that parses on Enter (or blur) and emits
- * `committed(hue, sat)` with hue -1 when the colour has no hue (black/white).
- * Enter/Space are swallowed so they apply instead of leaking into the host's
- * settings-activate handler.
- */
 Item {
     id: root
 
@@ -61,8 +54,6 @@ Item {
             var c = Theme.parseHex(text);
             if (c) {
                 if (c.hslHue >= 0)
-                    /* QML color hslHue/hslSaturation are 0-1 fractions;
-                     * the strip stores hue 0-359 and sat 0-1. */
                     root.committed(Math.round(c.hslHue * 359), Math.min(1, c.hslSaturation));
                 else
                     root.committed(-1, 0);
@@ -74,10 +65,6 @@ Item {
         onAccepted: doCommit()
         onEditingFinished: doCommit()
 
-        /* Enter/Space must apply, not leak into the surface's row activation
-         * (which would toggle the focused manual row and revert the hex).
-         * Accepting the key at the field stops it before the shell's
-         * settings-activate handler sees it. */
         Keys.onPressed: (e) => {
             if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
                 doCommit();

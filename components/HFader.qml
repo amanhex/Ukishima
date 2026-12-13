@@ -2,14 +2,6 @@ import QtQuick
 import "../lib/util.js" as Util
 import "../Singletons"
 
-/**
- * Horizontal capture-level fader for the recorder's audio rows: a thin matte
- * track with a flame fill and a flat tick marker at the value, no knob. Mirrors
- * the mixer VFader look and contract (drag plus `step` for scroll-wheel and
- * arrow keys, 5% per notch) so the same focus and stepping logic drives it.
- * The host owns focus and feeds `focused`; `on` saturates the fill, off dims
- * it. Value is 0..1. A right-aligned percent readout trails the track.
- */
 Item {
     id: root
 
@@ -17,7 +9,6 @@ Item {
     property real value: 0.5
     property bool focused: false
     property bool on: true
-    /** Override for the trailing readout; empty shows the clamped percentage. */
     property string readout: ""
 
     signal moved(real v)
@@ -26,10 +17,6 @@ Item {
 
     implicitHeight: 16 * s
 
-    /**
-     * Nudge the value by a signed percentage (e.g. +5 / -5), clamped to 0..100%,
-     * emitting `moved` and `committed` so the captured level updates on each step.
-     */
     function step(deltaPct) {
         const v = Util.stepPercent(root.value, deltaPct);
         root.moved(v);

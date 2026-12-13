@@ -3,44 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-/**
- * Screen-recorder backend, shared by the 録 RECORD surface, the pill's hover
- * cluster record indicator and the record OSD. gpu-screen-recorder is the
- * encoder (cross-vendor nvenc/vaapi/cpu); this singleton owns the capture
- * settings, builds the argv from them, starts and stops the recorder and keeps
- * a live `recording` flag polled from the real process so an externally started
- * or stopped recorder is reflected too.
- *
- * The capture target is chosen at leisure BEFORE any countdown, so the user
- * picks WHAT to record with no recording running yet. The surface calls one of
- * two resolvers, each emitting `targetReady(token)` on a valid pick or
- * `targetAborted()` on cancel: `prepareScreen(name)` resolves synchronously to a
- * monitor connector name (`-w DP-1`, falling back to `-w screen`);
- * `prepareWindow()` feeds the Hyprland client rectangles to `slurp` for one
- * combined Window / Region pick — clicking a window snaps to it, dragging draws
- * a freeform region — and resolves to that `WxH+X+Y` geometry. Only after
- * `targetReady` does the surface run its countdown and call `start(token)`, so
- * the order is pick → countdown → record. Audio uses gsr's device aliases (`default_output` for desktop,
- * `default_input` for the mic) so no device id is ever hardcoded; the surface's
- * faders set the captured level by driving the default sink/source through
- * Pipewire. Stop sends SIGINT, which makes gsr finalise and save the file, then
- * notify-send announces the saved file; a recorder that exits non-zero before it
- * ever started reports its stderr and resets. The on-pill record OSD shows the
- * started/stopped state, so the start is not also pushed as a notification.
- *
- * The output directory is the Flags-persisted `recordDir`, falling back to
- * `$HOME/Videos/Recordings`; `pickDir()` runs a native folder picker (kdialog
- * or zenity) and writes the chosen path back to Flags so the displayed path,
- * Open action and recent list all follow it. A `recording` poll reconciles an
- * externally started or stopped recorder so the state is never stale.
- *
- * The recent list carries a cover thumbnail per clip: `refreshRecent()` first
- * runs the thumb script (ffmpeg extracts a single frame into a cache dir under
- * `$XDG_CACHE_HOME/ukishima/rec-thumbs`, skipping clips already cached) and only
- * then re-reads the list, so each entry's `thumb` path is on disk by the time
- * the filmstrip binds to it. Entries are `{ path, name, mtime, sizeLabel,
- * thumb }`.
- */
 Singleton {
     id: root
 
@@ -72,24 +34,10 @@ Singleton {
     property var recent: []
     readonly property int recentCount: recent.length
 
-    /**
-     * Pre-roll countdown, owned here rather than in the surface so the quick-record
-     * keybind flow gets it for free with no surface open. `beginCountdown(token)`
-     * runs after any target resolves; at zero the recorder starts. `pendingTarget`
-     * holds the resolved capture token across the tick-down. `counting` gates the
-     * countdown UI in both the surface action bar and the standalone top toast.
-     */
     property int countdown: 0
     readonly property bool counting: countdown > 0
     property string pendingTarget: ""
 
-    /**
-     * Standalone quick-capture state, read by both pills. `quickMon` is the focused
-     * monitor's connector name the keybind targeted, so only that pill renders the
-     * chooser and the countdown toast. `quickChoosing` shows the source chooser;
-     * `quickScreenChoosing` the monitor sub-choice. The recorder surface stays out
-     * of this entirely.
-     */
     property bool quickChoosing: false
     property bool quickScreenChoosing: false
     property string quickMon: ""
@@ -97,12 +45,6 @@ Singleton {
     signal targetReady(string token)
     signal targetAborted()
 
-    /**
-     * Run the pre-roll for a freshly resolved capture token. Zero countdown starts
-     * gsr at once; otherwise the token is parked and the timer ticks it down to the
-     * start. Fired from this singleton's own `targetReady`, so every caller — the
-     * recorder surface or the quick-record keybind — counts down the same way.
-     */
     function beginCountdown(token) {
         pendingTarget = token;
         var n = Flags.recordCountdown;
@@ -117,10 +59,6 @@ Singleton {
         }
     }
 
-    /**
-     * Abort an in-flight pre-roll: stop the timer, clear the countdown and the
-     * parked token. Used by a cancelled pick and the surface's tap-to-cancel.
-     */
     function cancel() {
         cdTimer.stop();
         countdown = 0;
@@ -158,12 +96,6 @@ Singleton {
         quickScreenChoosing = false;
     }
 
-    /**
-     * Connected monitors as `{ name, w, h, label }` for the Screen sub-chooser.
-     * gsr's `-w <name>` records a monitor by its connector name, so the chooser
-     * passes the chosen `name` straight into `prepareScreen()`. A single screen
-     * needs no chooser; the surface uses the lone entry directly.
-     */
     readonly property var monitors: {
         var out = [];
         var sc = Quickshell.screens;
@@ -174,12 +106,6 @@ Singleton {
         return out;
     }
 
-    /**
-     * gsr quality preset for the surface's quality value. The UI labels Ultra and
-     * Lossless above gsr's named presets, so Ultra maps to gsr `very_high` and
-     * Lossless to gsr `ultra` (its highest QP quality); gsr has no literal
-     * lossless preset.
-     */
     readonly property var qualityPreset: ({
         medium: "medium",
         high: "high",
@@ -200,31 +126,15 @@ Singleton {
         return sources.join("|");
     }
 
-    /**
-     * True while a recording is live or a region/window picker is still up, so
-     * the surface and the resolvers never stack a second pick on a busy backend.
-     */
     readonly property bool picking: windowProc.running
     readonly property bool busy: recording || recProc.running || picking
 
-    /**
-     * Resolve a whole-screen target synchronously to a monitor connector name
-     * (or `screen` when none was passed) and announce it. No picker runs; the
-     * surface chose the screen at leisure already, so the countdown follows.
-     */
     function prepareScreen(name) {
         if (busy)
             return;
         targetReady(name && name.length > 0 ? name : "screen");
     }
 
-    /**
-     * Feed the Hyprland client rectangles to `slurp` so the user picks at
-     * leisure with nothing recording yet: clicking a window snaps to that
-     * window, dragging draws a freeform region (one combined Window / Region
-     * pick, like a screenshot tool). Announces the chosen `WxH+X+Y` geometry, or
-     * aborts on cancel / non-zero exit (the user pressed Escape).
-     */
     function prepareWindow() {
         if (busy)
             return;
@@ -242,11 +152,6 @@ Singleton {
         return args;
     }
 
-    /**
-     * Begin recording the already-resolved capture token (a monitor name,
-     * `screen` or a WxH+X+Y geometry). Builds the output path, ensures the
-     * directory exists, then launches gsr.
-     */
     function start(captureToken) {
         if (recording || recProc.running)
             return;
@@ -264,25 +169,12 @@ Singleton {
         stopProc.running = true;
     }
 
-    /**
-     * Re-read the recent list, regenerating any missing cover thumbnails first.
-     * The thumb script extracts a frame per clip with ffmpeg into the cache dir
-     * (skipping clips whose thumb already exists and is newer) and only then does
-     * the list land, so filmstrip delegates never bind to a not-yet-written jpg;
-     * a thumb run already in flight is left to finish rather than stacked.
-     */
     function refreshRecent() {
         if (thumbProc.running)
             return;
         thumbProc.running = true;
     }
 
-    /**
-     * Hide every current clip from the recent list without touching the files:
-     * the newest clip's mtime is parked as a persisted watermark and the list is
-     * emptied, so refreshes filter out anything at or before it while later
-     * recordings still surface. The clips stay on disk in the save folder.
-     */
     function clearRecent() {
         var newest = 0;
         for (var i = 0; i < recent.length; i++)
@@ -301,12 +193,6 @@ Singleton {
         openProc.running = true;
     }
 
-    /**
-     * Run a native folder picker (kdialog, else zenity) seeded at the current
-     * directory and write the chosen path to Flags so the surface, Open action
-     * and recent list all follow it. A cancelled pick prints nothing and leaves
-     * the directory unchanged.
-     */
     function pickDir() {
         pickProc.command = ["sh", "-c",
             "d=\"$1\"; if command -v kdialog >/dev/null 2>&1; then kdialog --getexistingdirectory \"$d\"; else zenity --file-selection --directory --filename=\"$d/\"; fi",
@@ -329,15 +215,6 @@ Singleton {
         }
     }
 
-    /**
-     * Combined Window / Region picker: feeds each Hyprland client's current
-     * rectangle to `slurp`, so clicking a window snaps to its `WxH+X+Y` geometry
-     * while dragging draws a freeform region. Other compositors have no window
-     * rectangles to hand (niri exposes layout positions, not screen geometry),
-     * so there `slurp` still offers the freeform region. The rectangle is
-     * captured statically, so a window moved or resized after the pick is not
-     * followed. Empty pick or non-zero exit (Escape) aborts.
-     */
     Process {
         id: windowProc
         command: ["sh", "-c",
@@ -370,14 +247,6 @@ Singleton {
         }
     }
 
-    /**
-     * The live recorder. Its own lifecycle drives `recording` so start/stop UI is
-     * immediate instead of waiting up to a poll cycle: onStarted marks running,
-     * onExited marks stopped. The poll stays an external reconciler. A clean stop
-     * (SIGINT) finalises and exits zero and the saved file is announced; a
-     * non-zero exit before it ever reached the recording state means gsr failed to
-     * start, so its stderr is surfaced and no save is announced.
-     */
     Process {
         id: recProc
         stderr: StdioCollector { id: recErr }
@@ -459,11 +328,6 @@ Singleton {
         return bytes + " B";
     }
 
-    /**
-     * Poll the real recorder process so the flag tracks gsr started or stopped
-     * from anywhere, not just this surface. On a save the recent list re-reads so
-     * the new file appears.
-     */
     Process {
         id: pollProc
         command: ["pgrep", "-f", "(^|/)gpu-screen-recorder"]

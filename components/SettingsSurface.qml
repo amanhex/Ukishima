@@ -3,21 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../Singletons"
 
-/**
- * The PILL's morphing settings surface: the category index and each
- * sub-surface. Carries the pill morphology (the margins below), the glowing
- * row-soul seam, and morphs back to the parent index when empty space is
- * clicked on a sub-surface. The deriving surface sets `rows`, optionally
- * `backSurface`, and lays out its own content column (header, section labels,
- * SettingsRow lines).
- *
- * The row behaviour — the registry, the keyboard cursor and the click/hover
- * routing — lives in `SettingsRows` and is only forwarded from here, so this
- * file is purely the pill's APPEARANCE. That split is what lets the dock grow
- * its own settings surface with the same behaviour and a different look: a
- * change to the pill's margins or seam no longer reaches anything that is not
- * a pill surface, and vice versa.
- */
 PillSurface {
     id: root
 
@@ -29,27 +14,16 @@ PillSurface {
     property string backSurface: ""
     signal requestSurface(string name)
 
-    /** Header, drawn above the surface's own content by the scaffold below. */
     property string glyph: ""
     property string title: ""
     property bool showBack: true
-    /** Gap under the header; one surface uses 8 instead of 10. */
     property real headerGap: 10 * root.s
 
-    /** The scaffold column, exposed for surfaces that measure against it. */
     readonly property alias content: contentCol
-    /** The surface's own rows, appended under the header. */
     default property alias contentData: contentCol.data
 
-    /** The row registry, assigned by the deriving surface. */
     property var rows: []
 
-    /**
-     * The PILL's palette, published for the rows it contains. This is the only
-     * place the pill's settings colours are resolved, so a row cannot reach past
-     * its host: the dock's settings panel publishes the dock's palette under the
-     * same name and its rows come out in the dock's colours with no change here.
-     */
     readonly property SettingsPalette pal: SettingsPalette {
         ink: Theme.cream
         sub: Theme.subtle
@@ -62,7 +36,6 @@ PillSurface {
         accent: Theme.verm
     }
 
-    /** The behaviour, shared with any other host that wants it. */
     readonly property SettingsRows nav: SettingsRows {
         active: root.active
         rows: root.rows
@@ -92,11 +65,6 @@ PillSurface {
     ameForm: rowFocused ? "rowseam" : "off"
     amePoint: rowPoint
 
-    /**
-     * Header + content column shared by every pill settings surface. The
-     * surface only names its kanji and title; its own rows land here through
-     * the default property, under the header.
-     */
     implicitHeight: contentCol.implicitHeight
 
     Column {

@@ -3,18 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../Singletons"
 
-/**
- * One settings line: an optional leading kanji, a name and an optional faint sub
- * caption on the left, and a control slot on the right, capped by a single bottom
- * hairline. `control` is the default slot for the toggle, segmented control or
- * chevron. `surface` wires hover and activation back to the owning settings
- * surface so the soul seam tracks the focused row; scale derives from it.
- *
- * Colours come from the surface's `pal` (see SettingsPalette), so the same row
- * renders in the pill or in the dock's own settings panel without either host
- * borrowing the other's palette. The `Theme` fallbacks below only apply to a row
- * used with no surface at all.
- */
 Item {
     id: srow
 
@@ -25,16 +13,13 @@ Item {
     property string sub: ""
     property bool last: false
     property bool captionOnFocus: false
-    /** Draw the trailing chevron a navigation row uses. */
     property bool chevron: false
-    /** Chevron colour at rest; focused rows use the host's ink. */
     property color chevronIdle: Theme.iconDim
     default property alias control: controlSlot.data
 
     readonly property real s: srow.surface ? srow.surface.s : 1
     readonly property bool focused: srow.surface ? srow.surface.focusRowItem === srow : false
 
-    /** The host's palette. Every colour below resolves through it. */
     readonly property var pal: srow.surface ? srow.surface.pal : null
     readonly property color ink: srow.pal ? srow.pal.ink : Theme.cream
     readonly property color subInk: srow.pal ? srow.pal.sub : Theme.subtle
@@ -46,14 +31,6 @@ Item {
     width: parent ? parent.width : 0
     height: Math.max(textCol.implicitHeight, controlSlot.childrenRect.height) + 12 * srow.s
 
-    /**
-     * While a control with an `open` state (a Dropdown) is open, the row's
-     * whole subtree rides above the rows below so the menu card floats like the
-     * wallpaper strip's — a menu nested at row depth would otherwise paint
-     * under its siblings and arrive looking cut up. The row also keeps its tile
-     * lit for as long as the control is open, so the picker that took over the
-     * middle of the screen can still be traced back to the row that opened it.
-     */
     readonly property bool controlOpen: {
         for (var i = 0; i < controlSlot.children.length; i++)
             if (controlSlot.children[i].open)

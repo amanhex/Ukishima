@@ -4,17 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import "../Singletons"
 
-/**
- * Workspace dots for one monitor. No numbers, no icons. Active one is a larger
- * filled vermillion dot; the rest are small and dim, brightening on hover.
- * Clicking a dot activates that workspace.
- *
- * The list comes from [[Wm]], not from a compositor: the Hyprland provider
- * unions that monitor's workspace rules with its live workspaces, the generic
- * provider maps ext-workspace's screen projection. A rule-driven setup (e.g.
- * 1-5 / 6-10 across two screens) still shows every assigned dot, and a dynamic
- * workspace (niri) still appears as soon as the compositor creates it.
- */
 Item {
     id: workspaces
 
@@ -23,10 +12,6 @@ Item {
     property real stickW: 17 * s
     property real dotW: (bars ? 4 : 5) * s
     property real gap: 4 * s
-    /**
-     * "dots" is the resting bar's clickable strip; "bars" is the status face's
-     * static height-coded strip. Same workspace range, no interaction.
-     */
     property string variant: "dots"
     readonly property bool bars: variant === "bars"
 
@@ -44,11 +29,6 @@ Item {
         return -1;
     }
 
-    /**
-     * Centre x of a dot slot from target layout widths (active stick is wider).
-     * Uses the animation end values, so a focus marker aimed here lands where
-     * the dot settles and doesn't chase the width Behavior.
-     */
     function slotCenterX(idx) {
         let x = 0;
         for (let i = 0; i < idx; i++)
@@ -56,7 +36,6 @@ Item {
         return x + slotW(idx) / 2;
     }
 
-    /** End width of slot `i`; only the dots variant widens the active one. */
     function slotW(idx) {
         return !bars && idx === activeIndex ? stickW : dotW;
     }

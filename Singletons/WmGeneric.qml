@@ -6,13 +6,6 @@ import Quickshell.Wayland
 import Quickshell.WindowManager
 import Quickshell.Io
 
-/**
- * Protocol-generic provider: ext-workspace-v1 for workspaces and
- * wlr-foreign-toplevel-management for windows. No compositor names here
- * except the niri IPC fallback for activating a workspace when the protocol
- * request is not implemented; everything else is the same on any compositor
- * that advertises those two protocols.
- */
 Singleton {
     id: root
 
@@ -103,9 +96,6 @@ Singleton {
                 title: title,
                 active: !!t.activated,
                 activated: !!t.activated,
-                // Foreign-toplevel has no workspace concept; the dock only uses
-                // this to prefer the current workspace, so an empty name is
-                // enough to keep it on its first-seen fallback ordering.
                 workspace: { name: "" },
                 minimized: !!t.minimized,
                 fullscreen: !!t.fullscreen,
@@ -138,11 +128,8 @@ Singleton {
         return (ws && ws.coordinates && ws.coordinates.length) ? ws.coordinates[0] : 0;
     }
 
-    /** Workspace list per output, keyed by the set/order only; the active
-     *  workspace is a separate query so focus changes don't rebuild dots. */
     property var wsCache: ({})
 
-    /** Workspaces on one output, from the protocol's screen projection. */
     function workspacesFor(output) {
         const screen = root.screenFor(output);
         if (!screen)
@@ -157,8 +144,6 @@ Singleton {
         }
 
         if (!sets || sets.length === 0) {
-            // Older/partial implementations do not return the internal screen
-            // projection; fall back to the workspace's own projection.
             sets = [];
             const all = WindowManager.windowsets;
             for (let i = 0; i < all.length; i++) {
@@ -252,11 +237,9 @@ Singleton {
     }
 
     function minimizeWindow(addr) {
-        // No generic minimize request in foreign-toplevel; capability-gated.
     }
 
     function restoreWindow(arg) {
-        // No generic special-workspace stash; capability-gated.
     }
 
     function logout() {
@@ -270,6 +253,5 @@ Singleton {
     }
 
     function refresh() {
-        // Protocol models are live; nothing to pull.
     }
 }

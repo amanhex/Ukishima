@@ -4,11 +4,6 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * Chaldea-style sysmon header: the 系 tag, a mono wordmark and the uptime on
- * the right. `soulPoint` is the design-local spot the surface's soul ember
- * docks to, mapped by the host. `host` is SysmonSurface.
- */
 Item {
     id: head
 

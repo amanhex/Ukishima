@@ -1,15 +1,6 @@
 import QtQuick
 import "../Singletons"
 
-/**
- * Compact battery readout: a slim shell, a level fill and a terminal nub, with
- * a bolt over the cell while charging. Sized in `s` units so the bar and the
- * status face share one drawing. `frac` is 0..1; `low` and `charging` tint the
- * cell with the alert colour, matching the text beside it.
- *
- * The nub sits flush on the shell's edge (no gap): a detached terminal reads
- * as a second cell at bar size, which is what made the old drawing look wrong.
- */
 Item {
     id: root
 
@@ -17,7 +8,6 @@ Item {
     property real frac: 0
     property bool charging: false
     property bool low: false
-    /** Fill and bolt colour; the shell is this at 65%. */
     property color color: Theme.cream
 
     implicitWidth: 20 * s

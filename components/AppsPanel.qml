@@ -3,16 +3,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../Singletons"
 
-/**
- * Per-app playback list for the sound surface: every sink stream with a mute
- * toggle, a volume fader and an output chip that re-routes it. The host (the
- * sound surface) supplies `s` and `live`; the routing menu floats above the list.
- */
 Item {
     id: root
 
     property real s: 1
-    /** True while this panel is the mixer's visible view; pops the routing menu on hide. */
     property bool live: false
 
     property var routeStream: null
@@ -23,7 +17,6 @@ Item {
     onLiveChanged: if (!live)
         root.routeStream = null;
 
-    /** App label from the stream: the binary when the client only reports a generic engine name (Chromium, WebRTC). */
     function appName(node, p) {
         const bin = p["application.process.binary"] || "";
         const name = p["application.name"] || "";

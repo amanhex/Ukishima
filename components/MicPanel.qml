@@ -1,7 +1,6 @@
 import QtQuick
 import "../Singletons"
 
-/** Mic tab of the mixer: a single fader for the default input's live Pipewire gain. */
 Item {
     id: root
 

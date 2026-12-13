@@ -1,11 +1,5 @@
 import QtQuick
 
-/**
- * Wheel-to-Flickable bridge for layer-shell surfaces, where the native
- * WheelHandler path is unreliable: a button-less MouseArea converts wheel
- * notches into clamped content steps on the target Flickable. Set `horizontal`
- * for a row that scrolls sideways.
- */
 MouseArea {
     id: root
 

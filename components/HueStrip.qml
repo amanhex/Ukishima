@@ -2,12 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-/**
- * Horizontal hue slider used by the dock's and the pill's manual-palette rows:
- * the six-stop hue gradient with a draggable thumb. The host owns the hue and
- * sat values (bindings read here); a click or drag emits `huePicked` and, when
- * the sat is too low to show a hue, `satSeeded` first so the host can lift it.
- */
 Item {
     id: root
 

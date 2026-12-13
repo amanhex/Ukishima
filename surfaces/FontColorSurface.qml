@@ -5,56 +5,24 @@ import QtQuick.Controls
 import "../Singletons"
 import "../components"
 
-/**
- * 字 FONT COLOUR sub-surface: the optional text override. A custom hex recolours
- * the primary text family — cream and bright on the pill, the dock's title copy —
- * wherever the scheme would apply, while the muted secondaries (dim, faint,
- * iconDim) keep their own values so sub-copy stays legible beside a custom
- * colour. The row pairs a live swatch preview with the Custom toggle and
- * unfolds hue/saturation sliders, a live swatch and a hex field for exact entry.
- * Reached from the Appearance index and folds back to it on the back chevron or
- * an empty click.
- *
- * The sliders are native QtQuick Controls sliders that recolor live while the
- * drag is held and always re-commit on release (`onMoved`), so a fast scrub can
- * never be lost to the adapter's async write.
- */
 SettingsSurface {
     id: root
 
     backSurface: "appcat"
 
-    /** Text override on: a custom hex is pinned and wins over every palette mode. */
     readonly property bool fontCustom: Flags.textOverride.length > 0
 
-    /** The live text colour — the pinned hex when custom, else the scheme's. */
     readonly property color fontColorValue: root.fontCustom ? Flags.textOverride : Theme.cream
-    /* QML color hsl* are 0-1 fractions in this build (not 0-359/0-255); the
-     * guards collapse undefined hues (grayscale/black report NaN) to 0.
-     * Saturation keeps a visibility floor (0.3) so the sat handle stays
-     * draggable from a grey seed. The working lightness is FIXED at 0.5 — the
-     * same level the slider tracks themselves paint at — because the scheme's
-     * text colours sit near-white (dark) or near-black (light): preserving
-     * their lightness made every hue/saturation drag land as a pale pastel
-     * instead of the colour shown on the track. What you see is what the text
-     * gets; pick an exact shade with the hex field instead. */
     readonly property real fontHue01: fontColorValue.hslHue >= 0 ? Math.min(1, fontColorValue.hslHue) : 0
     readonly property real fontSat01: fontColorValue.hslSaturation >= 0 ? Math.max(0.3, Math.min(1, fontColorValue.hslSaturation)) : 0.3
     readonly property real fontWorkLight01: 0.5
-    /* The knob fill stays a fixed light grey instead of the live colour so the
-     * circle never disappears into the track it sits on (the track paints the
-     * picked colour, so a self-tinted knob would blend right in). A soft dark
-     * ring keeps the edge visible even over the lightest track segments. */
     readonly property color sliderKnob: "#e6e6e6"
     readonly property color sliderKnobRing: Qt.rgba(0, 0, 0, 0.45)
 
-    /* The one hex conversion lives in Theme; see `hexUpper` there for why it is
-     * not a private copy per surface. */
     function rgbHex(c) {
         return Theme.hexUpper(c);
     }
 
-    /** Row caption: custom state, plus the scheme text colour when following it. */
     readonly property string fontSub: root.fontCustom
         ? "Custom · " + Flags.textOverride.toUpperCase()
         : ("Follows theme · " + root.rgbHex(Theme.cream))
@@ -70,11 +38,8 @@ SettingsSurface {
         }
     }
 
-    /** Rebuild the pinned hex from hue (0-359) / sat (0-1) / light (0-1). */
     function setFontHsl(hDeg, s01, l01) {
         var hue01 = Math.max(0, Math.min(1, hDeg / 360));
-        /* Floor sat/light so a drag from a degenerate (black/gray) seed never
-         * writes #000000 — the sliders must always produce a visible colour. */
         var col = Qt.hsla(hue01, Math.max(0.05, Math.min(1, s01)), Math.max(0.05, Math.min(1, l01)), 1);
         Flags.textOverride = root.rgbHex(col);
     }
@@ -87,12 +52,6 @@ SettingsSurface {
     title: "FONT COLOUR"
     showBack: true
 
-    /**
-     * Text colour: an optional user hex that recolours the primary text family
-     * (cream/bright on the pill, the dock's title copy) over the scheme's.
-     * Turning Custom on seeds from the current text colour and unfolds the
-     * picker below. The chip in the row previews the live text colour either way.
-     */
     SettingsRow {
         id: fontRow
         surface: root
@@ -129,13 +88,6 @@ SettingsSurface {
         }
     }
 
-    /**
-     * The text picker, folded shut unless Custom is on. Hue and saturation
-     * are native QtQuick Controls sliders: they recolor live while held
-     * (`pressed`) and re-commit on release (`onMoved`) so the final position
-     * always lands. The row beneath pairs a live swatch with the hex field
-     * for exact entry, and typing keeps both sliders in sync.
-     */
     Item {
         id: fontSection
         width: parent.width
@@ -304,10 +256,6 @@ SettingsSurface {
                     onAccepted: commit()
                     onEditingFinished: commit()
 
-                    /* Enter/Space must apply, not leak into the surface's row
-                     * activation (which would flip the Custom toggle and revert
-                     * the hex). Accepting the key at the field stops it before
-                     * the shell's settings-activate handler sees it. */
                     Keys.onPressed: (e) => {
                         if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
                             commit();

@@ -1,29 +1,10 @@
 #!/usr/bin/env bash
-#
-# Drop-installer for the pill launcher. Extends the AppImage handler to every
-# file type the pill accepts as a drop: native packages, flatpakref, userland
-# archives (the Depot path), fonts and wallpapers. It sources appimage-install.sh
-# to reuse the registry, slug, icon and desktop-writing helpers, and answers the
-# launcher on one tab-separated line prefixed with the kind so the pill can toast
-# the right thing.
-#
-# Usage:
-#   app-install.sh install <file>   -> prints "<kind>\t<name>\t<action>"  (kind = app|native|font|wallpaper)
-#   app-install.sh remove  <slug>
-#   app-install.sh rename  <slug> <new name>
-#
 set -euo pipefail
 
 . "$(dirname "$0")/appimage-install.sh"
 
-# The sourced cleanup ends on a failing test when no tmpdir was made, and an EXIT
-# trap that fails clobbers the script's real exit code; preserve $? here so the
-# font, wallpaper and native paths (which make no tmpdir) still report success.
 cleanup() { local rc=$?; [ -n "${_tmpdir:-}" ] && rm -rf "$_tmpdir"; return "$rc"; }
 
-# Locate the first executable ELF in an extracted tree, ignoring shared-lib dirs,
-# preferring one under a bin/ dir and otherwise the largest. Empty when the tree
-# holds no binary (source-only tarballs fail honestly on that).
 find_app_binary() {
 	local tree="$1" f magic sz best="" bestsz=0 binmatch=""
 	while IFS= read -r f; do
@@ -39,15 +20,10 @@ find_app_binary() {
 	return 0
 }
 
-# The Depot-style path: unpack an archive into a self-contained ~/Applications
-# tree, resolve the app binary out of its .desktop (or by scanning for an ELF),
-# and write a launcher entry pointing at that binary.
 extract_install() {
 	local src="$1" base stem tmp tree
 	base="$(basename "$src")"
 
-	# Strip the archive suffix before slugging, else ".tar.gz" leaks into the
-	# slug as name tokens ("krita-tar-gz").
 	stem="$base"
 	case "$(printf '%s' "$stem" | tr '[:upper:]' '[:lower:]')" in
 		*.tar.gz | *.tar.xz | *.tar.bz2 | *.tar.zst) stem="${stem%.*}"; stem="${stem%.*}" ;;
@@ -57,14 +33,11 @@ extract_install() {
 	_tmpdir="$(mktemp -d)"
 	tmp="$_tmpdir"
 
-	# bsdtar reads tar, zip, rpm and the deb ar wrapper alike.
 	bsdtar -xf "$src" -C "$tmp"
 
 	tree="$tmp"
 	case "$(printf '%s' "$base" | tr '[:upper:]' '[:lower:]')" in
 		*.deb)
-			# The payload of a .deb lives inside its data.tar.*; unwrap that one
-			# member into its own subdir and treat it as the tree.
 			local datatar sub
 			datatar="$(find "$tmp" -maxdepth 1 -name 'data.tar.*' | head -1)"
 			[ -n "$datatar" ] || die "no data.tar in $base"
@@ -75,7 +48,6 @@ extract_install() {
 			;;
 	esac
 
-	# Collapse a lone top-level wrapper dir, the usual shape of release tarballs.
 	local entries
 	entries="$(find "$tree" -mindepth 1 -maxdepth 1)"
 	if [ "$(printf '%s\n' "$entries" | grep -c .)" = "1" ] && [ -d "$entries" ]; then
@@ -103,8 +75,6 @@ extract_install() {
 		execbin="${execbin%\"}"
 		execbin="${execbin#\"}"
 		case "$exec_line" in *" "*) execargs="${exec_line#* }" ;; esac
-		# A bare name match is not enough: VS Code ships a bash-completion FILE
-		# also called "code". Only an ELF (or executable script) may win, ELF first.
 		local cand magic script=""
 		if [ -n "$execbin" ]; then
 			while IFS= read -r cand; do
@@ -123,9 +93,6 @@ extract_install() {
 	name="${dname:-$(prettify "$stem")}"
 	appid="${wmclass:-${name:-$slug}}"
 
-	# Same identity rule as install_appimage: a matching appId replaces the old
-	# install, a different app that happens to slugify the same gets its own
-	# numbered key instead of clobbering the stranger's entry.
 	local prevPath="" prevId=""
 	prevPath="$(jq -r --arg s "$slug" '.[$s].appimagePath // empty' "$registry")"
 	if [ -z "$prevPath" ]; then
@@ -206,7 +173,6 @@ install_wallpaper() {
 	name="${base%.*}"
 	wpdir="$(jq -r '.wallpaperDir // ""' "${XDG_STATE_HOME:-$HOME/.local/state}/ukishima/flags.json" 2>/dev/null || echo "")"
 	[ -n "$wpdir" ] || wpdir="$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/ukishima/wallpaper-dir" 2>/dev/null || true)"
-#	[ -n "$wpdir" ] || wpdir="$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/ukishima-wallpaper-dir" 2>/dev/null || true)"
 	[ -n "$wpdir" ] || wpdir="$HOME/Pictures/Wallpapers"
 	mkdir -p "$wpdir"
 	case "$(printf '%s' "$base" | tr '[:upper:]' '[:lower:]')" in
@@ -226,8 +192,6 @@ app_install() {
 	low="$(printf '%s' "$base" | tr '[:upper:]' '[:lower:]')"
 	case "$low" in
 		*.appimage)
-			# Run in this shell (not $(...)): a command substitution would strand
-			# install_appimage's _tmpdir in a subshell the EXIT trap never cleans.
 			local out line
 			out="$(mktemp)"
 			install_appimage "$src" >"$out"

@@ -4,12 +4,6 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * Chaldea "Rail": a thin console strip. Header line with the source and live
- * status, a hairline, then artwork + track readout with the transport chipped
- * in on the right, and a bottom line holding the source picker and the seek.
- * `host` is the Media surface (data, actions, scale).
- */
 Item {
     id: rail
 

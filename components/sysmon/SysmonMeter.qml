@@ -4,12 +4,6 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * Chaldea-style level meter: a flat verm gradient bar, optionally under a tick
- * ruler or replaced by a row of lit segments. `value` is 0-100; a negative
- * value draws nothing (used by stat rows that have no meaningful total).
- * `host` is SysmonSurface (for the scale).
- */
 Item {
     id: meter
 

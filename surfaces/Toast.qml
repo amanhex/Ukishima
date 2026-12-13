@@ -4,14 +4,6 @@ import Quickshell.Services.Notifications
 import "../Singletons"
 import "../components"
 
-/**
- * Toast content for the morphing pill body: icon tile, app eyebrow, summary
- * with critical ember dot, optional body text and action pills. Draws no
- * background of its own; the pill body behind it provides the washi material.
- * Clicking anywhere dismisses the toast (the notification stays in the inbox);
- * action pills consume their own clicks. Auto-expires via Notifs.expireAt
- * unless the notification is critical.
- */
 Item {
     id: root
 
@@ -24,11 +16,6 @@ Item {
 
     implicitHeight: Math.max(iconTile.height, col.implicitHeight)
 
-    /**
-     * Deadline is snapshotted once: binding the interval to Notifs.expireAt
-     * restarts the timer (and drifts the lifetime) every time an unrelated
-     * notification replaces the map.
-     */
     property double deadline: 0
     Component.onCompleted: deadline = Notifs.expireAt[notif.id] || (Date.now() + 3000)
 

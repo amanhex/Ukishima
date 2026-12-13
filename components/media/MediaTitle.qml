@@ -4,13 +4,6 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * Chaldea "Title": typography leads. A small wordmark rule and source picker
- * sit at the head, the track and artist take the full left half, the cover
- * holds the right corner, and the transport and live reads share the foot.
- * Keeping the cover and the transport on opposite ends is what stops the card
- * from crowding. `host` is Media.
- */
 Item {
     id: titleStyle
 

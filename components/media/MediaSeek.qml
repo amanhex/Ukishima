@@ -5,11 +5,6 @@ import ".."
 import "../../Singletons"
 import "../../lib/format.js" as Fmt
 
-/**
- * Transport seek line for the Chaldea-style media designs: tick ruler (optional),
- * a flat red progress bar with drag-to-seek, position/duration, and the loop
- * chip that still walks None -> Track -> Playlist. `host` is the Media surface.
- */
 Item {
     id: seek
 
@@ -25,7 +20,6 @@ Item {
         && !seek.host.live
     implicitHeight: (seek.ruler ? 7 * seek.s : 0) + 14 * seek.s
 
-    /** Tick ruler (Chaldea's Matrix and Title designs). */
     Row {
         id: rulerRow
         visible: seek.ruler

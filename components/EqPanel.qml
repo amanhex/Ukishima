@@ -5,18 +5,10 @@ import QtQuick.Effects
 import Quickshell.Io
 import "../Singletons"
 
-/**
- * Equalizer body for the sound surface: the mode chips, the live spectrum and
- * ten band faders, the bass / treble / widen shelves, the AutoEQ headphone
- * picker and the night toggle. The sound surface swaps this in for its Apps and
- * Mic tabs; all the state lives in the `Sound` singleton, so the panel is pure
- * presentation.
- */
 Item {
     id: root
 
     property real s: 1
-    /** True while this panel is the mixer's visible view; gates the live cava process. */
     property bool live: false
     property int focusIndex: -1
 
@@ -24,7 +16,6 @@ Item {
     readonly property bool boostOpen: boostMenu.visible
     readonly property bool pickerOpen: aeqPanel.visible
 
-    /** Ame anchor while a band is focused, in this panel's coords; the host maps it. */
     readonly property string ameForm: root.focusIndex >= 0 ? "tick" : "off"
     readonly property point amePoint: {
         void root.focusIndex;
@@ -43,13 +34,11 @@ Item {
         root.aeqQuery = "";
     }
 
-    /** Move band keyboard focus by `dir`, wrapping; a fresh focus lands on the first or last band. */
     function moveFocus(dir) {
         root.focusIndex = root.focusIndex < 0 ? (dir > 0 ? 0 : 9)
                                               : (root.focusIndex + dir + 10) % 10;
     }
 
-    /** Nudge the focused band by `db` dB. No-op with no band focused. */
     function stepFocused(db) {
         if (root.focusIndex >= 0 && root.focusIndex < 10)
             Sound.setBand(root.focusIndex, Math.max(-Sound.range, Math.min(Sound.range, (Sound.current.bands[root.focusIndex] || 0) + db)));
@@ -64,7 +53,6 @@ Item {
         return (v > 0 ? "+" : "") + (Math.round(v * 10) / 10);
     }
 
-    /** Live spectrum behind the band tracks, drawn from cava's raw frames. */
     Process {
         id: spectrum
         running: root.live && Cava.available
@@ -197,7 +185,6 @@ Item {
         readonly property real trackH: 70 * root.s
         readonly property real tickY: (1 - (db + Sound.range) / (2 * Sound.range)) * trackH
 
-        /** Tick centre in panel coords; y and width are voided so the mapping re-runs as the value or layout moves. */
         readonly property point tickCenter: {
             void band.tickY;
             void band.width;
@@ -387,7 +374,6 @@ Item {
     property string renaming: ""
     property string aeqQuery: ""
 
-    /** Top edge of the AutoEQ row in panel coordinates; layout deps are voided so the picker follows size changes. */
     readonly property real aeqTop: {
         void aeqRow.y;
         void aeqRow.height;
@@ -694,7 +680,6 @@ Item {
         }
     }
 
-    /** AutoEQ picker, laid over the panel above the row so the panel height stays put. */
     Item {
         id: aeqPanel
         z: 8
@@ -830,7 +815,6 @@ Item {
         }
     }
 
-    /** Boost picker under the top row. */
     Rectangle {
         id: boostMenu
         z: 7

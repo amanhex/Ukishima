@@ -4,14 +4,6 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * Live status strip for the media designs: wifi throughput, the first connected
- * Bluetooth device with its battery, and the expand action. The expand chip is
- * pinned to the strip's right edge so a churning throughput readout never drags
- * it around; the caller sizes the strip (implicit when right-aligned, full width
- * when it should sit at the end of a bar). `host` is the Media surface;
- * `compact` tightens spacing for header placement.
- */
 Item {
     id: status
 

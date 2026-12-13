@@ -5,15 +5,6 @@ import Quickshell.Services.UPower
 import "../Singletons"
 import "../components"
 
-/**
- * 蓄 BATTERY surface: a typographic read-out for the laptop battery. The
- * percentage is the hero, set over a time-to-empty/full subline, with a thin
- * charge meter and an adaptive stat list (Rate / Health / Capacity) beneath a
- * hairline. Health drops when UPower can't report it and the time line drops
- * when no estimate exists; on AC-full the subline reads "Plugged in". Charging
- * warms the percentage, subline and meter to the flame tones. Exposes
- * `implicitHeight` from its content and docks Ame as a seam at the charge head.
- */
 PillSurface {
     id: root
 
@@ -24,12 +15,6 @@ PillSurface {
 
     implicitHeight: content.implicitHeight
 
-    /**
-     * Where the seam docks: the head of the charge meter, mirroring the
-     * seek-stroke head on the media card. Sits clear of the hero number and
-     * tracks the charge level. mapToItem isn't reactive, so the void reads
-     * force re-eval across the morph and on charge changes.
-     */
     readonly property point chargeHead: {
         void root.width;
         void root.height;

@@ -3,17 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-/**
- * Single owner of screen vibrance (nvibrant) and external-monitor brightness
- * (ddcutil) for the mixer. The persisted vibrance percent is the source of
- * truth: loaded and re-applied once at startup so the tint survives a reboot,
- * and every later set both pushes to nvibrant and writes back the state file.
- * DDC monitors come from `ddcutil detect` (one brightness fader each); the
- * setvcp/getvcp wire format lives here so every caller speaks it the same.
- * The internal laptop backlight (eDP, no DDC/CI) is driven separately via
- * brightnessctl and gated on /sys/class/backlight being present, so a desktop
- * exposes nothing.
- */
 Singleton {
     id: root
 
@@ -21,23 +10,12 @@ Singleton {
 
     property int vibrance: 40
 
-    /**
-     * DDC-capable monitors from `ddcutil detect`: [{ bus, label }] with label
-     * taken from the DRM connector, falling back to the I2C bus number.
-     */
     property var ddcMonitors: []
 
-    /** True once an internal backlight has been found under /sys/class/backlight. */
     property bool backlightPresent: false
 
-    /** Current internal-backlight level, 0..100. */
     property int backlightPct: 75
 
-    /**
-     * Loads the persisted vibrance percent and applies it once, so the saved
-     * tint is restored on boot. Singletons init lazily, so a startup caller
-     * must reference this for the restore to fire.
-     */
     function restore() {
         var raw = vibState.text();
         var v = parseInt((raw || "40").trim());
@@ -46,10 +24,6 @@ Singleton {
             applyVibrance(root.vibrance);
     }
 
-    /**
-     * Sets the screen vibrance to `pct` percent: pushes it to nvibrant and
-     * persists it to the state file. `vibrance` mirrors the last set value.
-     */
     function setVibrance(pct) {
         root.vibrance = Math.round(pct);
         applyVibrance(pct);
@@ -67,13 +41,6 @@ Singleton {
             "_", root.stateFile, String(Math.round(pct))]);
     }
 
-    /**
-     * Probes for brightness controls when the mixer opens. DDC (external-monitor)
-     * detection only runs when more than one monitor is connected AND ddcutil is
-     * installed — on a single-monitor machine ddcutil is never invoked, avoiding
-     * redundant/duplicate faders for the one panel. The internal backlight is
-     * probed regardless.
-     */
     function detect() {
         var count = Quickshell.screens.length;
         if (count > 1) {
@@ -90,20 +57,11 @@ Singleton {
             String(pct), "--bus", bus, "--noverify"]);
     }
 
-    /**
-     * Sets the internal laptop backlight to `pct` percent via brightnessctl.
-     * No-op effect on machines without /sys/class/backlight (brightnessctl
-     * simply finds no device), and inert when brightnessctl is absent.
-     */
     function setBacklight(pct) {
         root.backlightPct = Math.round(Math.max(1, Math.min(100, pct)));
         Quickshell.execDetached(["brightnessctl", "set", root.backlightPct + "%"]);
     }
 
-    /**
-     * Parses a `ddcutil getvcp --brief` line, returning the current brightness
-     * percent or -1 when no value is present.
-     */
     function parseBrightness(text) {
         var m = text.match(/C\s+(\d+)\s+/);
         return m ? parseInt(m[1], 10) : -1;

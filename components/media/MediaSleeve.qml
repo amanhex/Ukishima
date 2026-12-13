@@ -4,11 +4,6 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * Chaldea "Sleeve": a record sleeve with a vertical spine label down the left
- * edge, the cover set against it with its red corner tick, and the track,
- * seek, transport and source chrome stacked to the right. `host` is Media.
- */
 Item {
     id: sleeve
 
@@ -20,7 +15,6 @@ Item {
     readonly property color ink: Theme.cream
     readonly property color dim: Theme.subtle
 
-    /** Spine. */
     Rectangle {
         x: 26 * sleeve.s
         y: sleeve.pad

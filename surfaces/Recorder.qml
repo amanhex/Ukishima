@@ -9,30 +9,6 @@ import "../Singletons"
 import "../components"
 import "../lib/format.js" as Fmt
 
-/**
- * 録 RECORD surface: drives gpu-screen-recorder through the ScreenRec singleton,
- * built as a flat washi "capture card". The header carries the kanji, label and
- * a status slot (Idle / pulsing dot + elapsed m:ss / Get ready). A tappable
- * config stage shows the recording spec and folds open an options drawer (Frame
- * rate / Quality MiniSegs and a Capture-cursor toggle). A full-width flame action
- * bar starts, counts down and stops the capture; two compact audio rows expose
- * the captured mic and desktop levels on flat-tick faders; a horizontal filmstrip
- * lists recent clips.
- *
- * The flow is chill: the user picks WHAT to record at leisure with nothing
- * recording yet, THEN a pre-roll countdown runs, THEN gsr records. Pressing while
- * idle opens an in-surface source chooser with two choices — Screen and Window /
- * Region. Screen resolves to a monitor (a sub-chooser of the connected screens
- * when more than one) via ScreenRec.prepareScreen; Window / Region feeds the
- * Hyprland client rectangles to slurp (prepareWindow) so a click snaps to a
- * window and a drag draws a freeform region, captured as a static rectangle.
- * Either resolves to ScreenRec.targetReady(token), at which point the
- * Flags.recordCountdown countdown runs (the bar fills over it, tap cancels) and
- * then gsr starts. Zero countdown starts at once; a cancelled pick aborts
- * cleanly. Pressing while recording stops and saves. Audio faders drive the
- * default Pipewire sink and source levels, matching what gsr captures via its
- * default_output / default_input aliases.
- */
 PillSurface {
     id: root
 
@@ -56,11 +32,6 @@ PillSurface {
     property bool chooserOpen: false
     property bool screenChooserOpen: false
 
-    /**
-     * Audio-fader keyboard focus index: 0 mic, 1 desktop, -1 none. Only an
-     * enabled (toggled-on) fader accepts the focus; the host's hover and arrow
-     * keys set it.
-     */
     property int faderFocus: -1
 
     readonly property point recPoint: {
@@ -81,7 +52,6 @@ PillSurface {
 
     readonly property string stageSpec: ScreenRec.fps + " fps · " + root.qualityLabel
 
-    /** Deletes one clip file (argv form, no shell), then re-reads the strip. */
     Process {
         id: rmClipProc
         onExited: ScreenRec.refreshRecent()
@@ -105,11 +75,6 @@ PillSurface {
         screenChooserOpen = false;
     }
 
-    /**
-     * A source tile was picked in the chooser. Screen with several monitors opens
-     * the monitor sub-chooser; otherwise each source kicks off its resolver
-     * (which counts down once the target is ready), then the chooser closes.
-     */
     function chooseSource(kind) {
         if (kind === "screen") {
             if (ScreenRec.monitors.length > 1) {
@@ -130,11 +95,6 @@ PillSurface {
         ScreenRec.prepareScreen(name);
     }
 
-    /**
-     * Step the focused audio fader by `deltaPct`; returns true when an enabled
-     * fader consumed it. Mirrors the mixer's stepFocused so the host can route
-     * scroll-wheel and arrow keys here.
-     */
     function stepFocused(deltaPct) {
         if (faderFocus === 0 && ScreenRec.micOn && root.source && root.source.audio) {
             root.source.audio.volume = Math.max(0, Math.min(1, root.source.audio.volume + deltaPct / 100));
@@ -185,11 +145,6 @@ PillSurface {
         }
     }
 
-    /**
-     * Mini-segmented choice control, copied from Settings: `options` is a list of
-     * `{ label, value }`; the pill whose value equals `value` lights with a solid
-     * card-top fill and cream text. Picking a pill emits `picked(value)`.
-     */
     component MiniSeg: Rectangle {
         id: seg
         property var options: []
@@ -243,10 +198,6 @@ PillSurface {
         }
     }
 
-    /**
-     * One options-drawer line: a cream label on the left and a control pushed to
-     * the right, capped by a top hairline on every row but the first.
-     */
     component ORow: Item {
         id: orow
         property string name: ""
@@ -284,10 +235,6 @@ PillSurface {
         }
     }
 
-    /**
-     * Compact audio row: a glyph, a label, a flat-tick fader and a percent
-     * readout. The fader dims and stops accepting input when its audio is off.
-     */
     component AudioRow: Item {
         id: arow
         property string glyph: ""
@@ -1014,11 +961,6 @@ PillSurface {
 
         Item { width: 1; height: 11 * root.s }
 
-        /**
-         * Save-location row: a tracked "SAVE TO" label, the output directory
-         * collapsed to `~` and elided to fit, and Change / Open affordances that
-         * drive the native picker and file manager.
-         */
         Item {
             id: pathRow
             width: parent.width
@@ -1227,11 +1169,6 @@ PillSurface {
                     required property int index
                     required property var modelData
 
-                    /**
-                     * The clip name is `recording_YYYY-MM-DD_HH-MM-SS`; only the
-                     * day and time matter beside the size, so it is shown as
-                     * `MM-DD HH:MM` to leave room for the size on the same line.
-                     */
                     readonly property string stamp: {
                         var m = /_(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})/.exec(frame.modelData.name);
                         return m ? m[2] + "-" + m[3] + " " + m[4] + ":" + m[5]
@@ -1239,7 +1176,6 @@ PillSurface {
                     }
                     readonly property bool coverReady: cover.status === Image.Ready && cover.source !== ""
 
-                    /** Two-step delete: first ✕ click arms it red, the next removes the clip. */
                     property bool armed: false
 
                     width: 108 * root.s

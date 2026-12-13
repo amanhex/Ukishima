@@ -8,25 +8,12 @@ import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 import "../Singletons"
 
-/**
- * System tray. Draws StatusNotifier items as warm-tinted icons. Left-click
- * activates (preferring the resolved desktop entry), middle-click does the
- * secondary action, right-click opens the item's native menu in a floating
- * washi card, wheel scrolls the item. The menu gets its own overlay window so
- * it can grab keyboard focus for dismissal.
- */
 Item {
     id: tray
 
     property real s: 1
     property var barWindow
 
-    /**
-     * StatusNotifier items shown in the tray. nm-applet and blueman are hidden:
-     * the pill draws its own wifi and bluetooth module icons with dedicated
-     * surfaces, so their tray icons would only duplicate the same status.
-     * Matching runs across id, title and tooltip so applet renames stay covered.
-     */
     readonly property var trayItems: SystemTray.items.values.filter(function (it) {
         if (!it)
             return false;
@@ -127,18 +114,10 @@ Item {
         }
     }
 
-    /**
-     * One menu line: separator, or a row with optional checkbox/radio state,
-     * icon, label and a submenu chevron that rotates when expanded. Used for
-     * both top-level entries and indented submenu children.
-     */
     component MenuRow: Item {
         id: mrow
 
         property var entryData
-        /** A menu model can briefly hand the delegate a null entry while the
-         *  opener is being torn down; bind through a safe object so the
-         *  transient null never reaches a property read. */
         readonly property var d: entryData || ({})
         property real indent: 0
         property bool expanded: false

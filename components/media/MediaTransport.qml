@@ -5,11 +5,6 @@ import QtQuick.Layouts
 import ".."
 import "../../Singletons"
 
-/**
- * Transport chips for the Chaldea-style media designs: PREV / PLAY-PAUSE / NEXT
- * in the reference's squared mono style, switching to the pill's kanji labels
- * when Japanese glyphs are on. `host` is the Media surface.
- */
 GridLayout {
     id: transport
 

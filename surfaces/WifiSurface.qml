@@ -8,14 +8,6 @@ import Quickshell.Networking
 import "../Singletons"
 import "../components"
 
-/**
- * 波 WIFI surface: kanji header, wifi enable toggle and the live network list
- * sorted by signal strength. Security and known-profile ground truth come from
- * nmcli; clicking a secured unknown network expands an inline password row that
- * connects through `nmcli dev wifi connect`. Standalone root surface, so Escape
- * and the backdrop dismiss it like every other surface; the pill body provides
- * the material, this item draws no background.
- */
 PillSurface {
     id: root
 
@@ -46,7 +38,6 @@ PillSurface {
     property string connFailReason: ""
     property bool scanning: false
 
-    /** Detail line under the connected row: IPv4 address plus band and bitrate from nmcli. */
     property string connIp: ""
     property string connBandRate: ""
     readonly property string connDetail: {
@@ -56,21 +47,10 @@ PillSurface {
         return p.join(" · ");
     }
 
-    /**
-     * SSID of the saved network whose stored password is currently shown, plus
-     * the revealed secret itself. Keying both to one SSID keeps the reveal local
-     * to the row the user asked about and lets `revealResolved` distinguish "not
-     * yet read" from "read but empty" so an open profile shows a clear message.
-     */
     property string revealedSsid: ""
     property string revealedPw: ""
     property bool revealResolved: false
 
-    /**
-     * Draft of the password being typed for `expandedSsid`. Lives on the root so
-     * the field can restore itself from the draft if the keyed list model swaps
-     * the delegate's network object under it on a rescan.
-     */
     property string pwDraft: ""
     property string pendingPw: ""
     property string attemptSsid: ""
@@ -90,10 +70,6 @@ PillSurface {
             detailProc.running = true;
     }
 
-    /**
-     * Splits one `nmcli -t` line at its last unescaped colon and unescapes the
-     * leading field. Returns null for lines without a field separator.
-     */
     function splitTerse(line) {
         for (var k = line.length - 1; k >= 0; k--) {
             if (line[k] === ":" && (k === 0 || line[k - 1] !== "\\"))
@@ -102,12 +78,6 @@ PillSurface {
         return null;
     }
 
-    /**
-     * Click dispatch for a network row. A connected or saved network expands the
-     * inline confirm row (disconnect/connect plus forget) rather than acting at
-     * once; an open unknown network connects directly; an unknown secured network
-     * expands the password row. Tapping the open row again collapses it.
-     */
     function activateNetwork(net) {
         if (!net)
             return;
@@ -134,11 +104,6 @@ PillSurface {
         expandedSsid = ssid;
     }
 
-    /**
-     * Connects a saved profile from its confirm row. Known profiles connect by
-     * name through the device so no password prompt is needed. The row shows a
-     * spinner until the active network lands or the safety timer gives up.
-     */
     function connectKnown(net) {
         if (!net)
             return;
@@ -161,11 +126,6 @@ PillSurface {
         refresh();
     }
 
-    /**
-     * Drops the saved connection profile for `ssid`. The SSID is passed as its
-     * own argv element so an odd character can neither break nor inject the
-     * command. The list refreshes once nmcli exits.
-     */
     function forgetNetwork(ssid) {
         if (forgetProc.running || !ssid.length)
             return;
@@ -174,13 +134,6 @@ PillSurface {
         forgetProc.running = true;
     }
 
-    /**
-     * Reveals the stored password of a saved profile, or hides it again if the
-     * same row is already showing. NetworkManager lets the owning user read their
-     * own saved secret without root, so this runs unprivileged. The SSID is
-     * passed as its own argv element so an odd character can neither break nor
-     * inject the command.
-     */
     function revealPassword(ssid) {
         if (!ssid.length)
             return;
@@ -201,11 +154,6 @@ PillSurface {
         revealResolved = false;
     }
 
-    /**
-     * Connects via `nmcli --ask`, feeding the password through stdin so the
-     * secret never appears in the process command line (`/proc/<pid>/cmdline`
-     * is world-readable for the whole connection attempt).
-     */
     function connectWithPassword(ssid, pw) {
         if (connProc.running || !pw.length)
             return;
@@ -219,11 +167,6 @@ PillSurface {
         connProc.running = true;
     }
 
-    /**
-     * Reload pulse: forces a fresh nmcli rescan and spins the control for up to
-     * 10s. The device scanner already runs while the surface is open, so the
-     * list never empties; this only refreshes results and drives the spinner.
-     */
     function startScan() {
         if (!wifiOn)
             return;
@@ -255,7 +198,6 @@ PillSurface {
 
     onExpandedSsidChanged: if (revealedSsid !== expandedSsid) hidePassword()
 
-    /** The known-profile spinner ends when the attempted network reports connected; the detail line follows every active-network change. */
     onActiveNetChanged: {
         if (root.activeNet && root.attemptSsid.length && (root.activeNet.name || "") === root.attemptSsid) {
             root.connecting = false;
@@ -278,7 +220,6 @@ PillSurface {
         onTriggered: root.stopScan()
     }
 
-    /** Safety net for the known-profile spinner when a connect silently never lands. */
     Timer {
         id: connSpinTimer
         interval: 10000
@@ -326,10 +267,6 @@ PillSurface {
         }
     }
 
-    /**
-     * Connected-network detail: band and bitrate of the ACTIVE nmcli row plus the
-     * interface IPv4, marker-prefixed so a missing half can't shift the parse.
-     */
     Process {
         id: detailProc
         command: ["sh", "-c",
@@ -383,30 +320,16 @@ PillSurface {
         }
     }
 
-    /**
-     * A failed `nmcli dev wifi connect` still leaves a connection profile
-     * named after the SSID behind; without deleting it the network would be
-     * treated as known on the next click and silently fail forever.
-     */
     Process {
         id: cleanupProc
         onExited: root.refresh()
     }
 
-    /**
-     * Drops a saved profile on Forget. The list refreshes on exit so the row
-     * loses its known/connected state and its lock falls back to dim.
-     */
     Process {
         id: forgetProc
         onExited: root.refresh()
     }
 
-    /**
-     * Reads one saved profile's PSK on demand. The result is held only as long as
-     * the row stays open; an empty result means the profile is open or stores no
-     * recoverable secret, surfaced by the row as a plain note.
-     */
     Process {
         id: revealProc
         stdout: StdioCollector {
@@ -425,12 +348,6 @@ PillSurface {
         onTriggered: if (root.active) secProc.running = true
     }
 
-    /**
-     * Keys the network list by SSID so a rescan diffs into the existing rows
-     * rather than tearing every delegate down and rebuilding it. Delegates keep
-     * their identity across scans, so the inline confirm or password row stays
-     * open under the network the user tapped.
-     */
     ScriptModel {
         id: netModel
         objectProp: "name"

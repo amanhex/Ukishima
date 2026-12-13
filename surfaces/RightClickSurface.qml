@@ -4,28 +4,11 @@ import QtQuick
 import "../Singletons"
 import "../components"
 
-/**
- * 右 RIGHT-CLICK sub-surface: the two stops the bar's right-click walk leaves to
- * the user. Stops 1-3 are fixed — the collapsed pill, the media surface and the
- * timer — so these two rows pick shell stops 4 and 5, and Off drops one from the
- * walk. Reached from INTERFACE and folds back to it on the back chevron or an
- * empty click.
- *
- * Each row is an ordinary `Dropdown`, so its choice opens the same centred
- * picker as every other selector in the shell. The rows are registered as `seg`
- * so the arrow keys still walk them and step a value in place.
- */
 SettingsSurface {
     id: root
 
     backSurface: "interface"
 
-    /**
-     * The surfaces these stops can name, as one list so the picker and the
-     * keyboard's seg cycling can never disagree. The colour-theme pages and the
-     * lock page are absent: they are doors into settings rather than stops, and
-     * `icon` is the glyph the centred picker draws beside each name.
-     */
     readonly property var cycleChoices: [
         { label: "Off", value: "", icon: "close" },
         { label: "Calendar", value: "calendar", icon: "clock" },

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Report missing Ukishima dependencies. The list lives in dependencies.json;
-# entries tagged with a compositor are only checked on that session.
 set -eu
 
 SELF=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -46,7 +44,6 @@ command -v jq >/dev/null 2>&1 || {
   exit 2
 }
 
-# Arch package names are the default; pkgAlt overrides them for other managers.
 pm=""
 for candidate in pacman apt-get dnf zypper apk xbps-install emerge brew; do
   if command -v "$candidate" >/dev/null 2>&1; then

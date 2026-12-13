@@ -5,11 +5,6 @@ import ".."
 import "../../Singletons"
 import "../../lib/scratch.js" as ScratchNav
 
-/**
- * Chaldea "Ash": the pad as a stack of memo cards. One card expands to show its
- * opening prose; the expanded card opens the shared editor on a second click or
- * Enter. New sits in the header band. `host` is Scratchpad.
- */
 Item {
     id: ash
 

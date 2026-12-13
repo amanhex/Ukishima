@@ -3,15 +3,6 @@ import Quickshell.Services.Pipewire
 import "../Singletons"
 import "../components"
 
-/**
- * Transient OSD face, shared by every display mode.
- *
- * A compact horizontal pill (swayosd/Hyprland style): small glyph, a thin
- * level bar and the value, one row. Volume, mic, brightness and battery all
- * use the same face; recording swaps the bar for a pulsing dot and a label,
- * and the workspace flash keeps its compact dots. One design, no per-mode
- * card variants — the host only chooses where the pill appears.
- */
 Item {
     id: root
 
@@ -35,18 +26,11 @@ Item {
     readonly property bool micMuted: source && source.audio ? source.audio.muted : false
     readonly property real micVolume: source && source.audio ? Math.max(0, Math.min(1, source.audio.volume)) : 0
 
-    /**
-     * Active workspace name on this monitor. Any switch changes it, so flashing
-     * the workspace OSD briefly shows where you landed. The arm timer swallows
-     * the initial populate, so login doesn't flash. Skipped while the pill is
-     * expanded, and in waybar mode (the bar already shows the live numbers).
-     */
     readonly property string activeWsName: Wm.activeWorkspaceName(screenName)
     onActiveWsNameChanged: if (workspaceFlash && activeWsName.length > 0 && !expanded) flash("workspace");
 
     readonly property bool onFocusedMonitor: Wm.screenFocused(screenName)
 
-    // ── The single pill face ────────────────────────────────────────────────
     readonly property real desiredW: kind === "workspace"
         ? Math.max(120 * s, wsIndicator.implicitWidth + 40 * s)
         : (kind === "record" ? 150 * s : 208 * s)
@@ -140,10 +124,6 @@ Item {
         }
     }
 
-    /**
-     * The pill row: glyph, level bar, value. Record swaps the bar for a dot
-     * and a label.
-     */
     Item {
         id: hudFace
         anchors.fill: parent
@@ -231,7 +211,6 @@ Item {
         }
     }
 
-    /** The workspace flash keeps its compact dots. */
     Item {
         id: workspaceRow
         anchors.fill: parent

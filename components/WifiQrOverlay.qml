@@ -6,15 +6,6 @@ import Quickshell.Io
 import "../Singletons"
 import "."
 
-/**
- * Full-screen Wi-Fi share card, ported from Omarchy's wifiqr panel.
- *
- * The matrix comes from scripts/wifi-qr.sh, which reads the active
- * NetworkManager profile and turns qrencode's ASCII output into 0/1 rows. The
- * card draws those rows as native rectangles, so the code stays crisp without
- * temporary images. It is deliberately a shell-level overlay rather than a pill
- * surface: a phone needs a QR much larger than the 272px Wi-Fi panel.
- */
 Item {
     id: root
 
@@ -232,7 +223,6 @@ Item {
         }
     }
 
-    // ── Scrim and card ────────────────────────────────────────────────────
 
     FocusScope {
         id: keyCatcher

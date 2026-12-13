@@ -4,21 +4,6 @@ import QtQuick
 import "../Singletons"
 import "../components"
 
-/**
- * 時 DISPLAY sub-surface: what the clock shows — the 12/24h format, running
- * seconds, the Japanese header glyphs and the music visualizer — plus the bottom
- * dock's on/off switch. The resting pill face itself (minimal, classic, system,
- * strip) is a surface style now, chosen on SURFACE STYLES. Reached from the
- * Settings index and folds back to it on the back chevron or an empty click.
- *
- * The expanded pill's module switches keep their own 器 PILL MODULES
- * sub-surface, linked from the `modulesTile` row below, so they do not bury
- * the clock controls; both fold back to DISPLAY on the chevron.
- *
- * The dock's switch is the only dock control here; the rest of the dock's
- * settings are on the dock, in the panel its own gear opens. See `dockRow` for
- * why the switch has to live where the dock cannot reach.
- */
 SettingsSurface {
     id: root
 
@@ -97,16 +82,6 @@ SettingsSurface {
         }
     }
 
-    /**
-     * Only meaningful with the Japanese glyphs off — 時 and the clock face
-     * are alternatives in the same slot, so with the glyphs on this toggle
-     * changes nothing at all.
-     *
-     * `visible`, not `enabled`: showGlyphs defaults to on, so an `enabled`
-     * row was a live-looking switch that silently did nothing on a fresh
-     * install. Hidden, it appears exactly when it has an effect. A disabled
-     * item also takes no mouse events, which is what made it read as broken.
-     */
     SettingsRow {
         id: clockIconRow
         surface: root
@@ -135,12 +110,6 @@ SettingsSurface {
         }
     }
 
-    /**
-     * Which icons the expanded pill's hover row draws keeps its own
-     * surface — 器 TOGGLE MODULES, opened by this row — so the optional
-     * module switches do not bury the clock settings. See that file for
-     * the list and for why the Appearance cog is not among them.
-     */
     SettingsRow {
         id: modulesTile
         surface: root
@@ -150,14 +119,6 @@ SettingsSurface {
         chevron: true
     }
 
-    /**
-     * The air the pill keeps between itself and the windows that tile
-     * around it, as a percentage of the shipped 12px: 100% is the shipped
-     * gap, 0% tucks the windows flush under the pill — pickable as four
-     * fixed steps, like the Interface surface's UI scale row. Hidden
-     * under auto-hide: the pill then reserves no band at all, so the gap
-     * it would describe does not exist either.
-     */
     SettingsRow {
         id: pillGapRow
         surface: root
@@ -175,22 +136,6 @@ SettingsSurface {
         }
     }
 
-    /**
-     * 泊 The bottom dock's on/off switch — the ONE dock setting the pill
-     * keeps, and it is here for a structural reason rather than a tidy one.
-     *
-     * Everything else the dock can be told lives on the dock itself, in the
-     * panel its own gear chip opens. But that panel can only be opened from
-     * the gear, and the gear is on the bar, and the bar is what slides off
-     * the bottom edge when the dock is disabled. A switch that can switch
-     * off the only thing you can reach it through is a one-way door, so this
-     * row is the way back — here, in the pill, which is always on screen.
-     *
-     * It is a switch and not a link into the dock's settings, on purpose:
-     * the pill must not become a second front door to a panel that belongs to
-     * the dock, or the two would drift apart again. Turning the dock on puts
-     * its gear within reach; the gear leads to everything else.
-     */
     SettingsRow {
         id: dockRow
         surface: root

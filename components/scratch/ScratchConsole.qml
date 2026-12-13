@@ -5,11 +5,6 @@ import ".."
 import "../../Singletons"
 import "../../lib/scratch.js" as ScratchNav
 
-/**
- * Chaldea "Console": the pad as a personal log. Mono rows behind a printed
- * band, a hairline between channels, and the entry count at the top right.
- * Enter opens the shared editor, Delete removes the entry. `host` is Scratchpad.
- */
 Item {
     id: logPad
 

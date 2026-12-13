@@ -4,21 +4,6 @@ import Quickshell
 import Quickshell.Io
 import "../lib/utilities.js" as Tools
 
-/**
- * 撮 Screenshot and colour-pick backend, shared by the Utilities surface and the
- * `screenshot` / `screenshotScreen` IPC. It owns the processes so a capture
- * cannot be lost when the surface that asked for it is unloaded mid-flight.
- *
- * Region and colour start the picker the moment they are called: slurp's
- * overlay covers the pill while it is still morphing away, so there is no
- * artificial wait before the crosshair appears. A cancelled pick exits zero
- * with no output and stays quiet.
- *
- * Whole-screen capture is the one path that waits: grim photographs the
- * compositor output, and starting it before the card finishes retracting would
- * put the card in the picture. `screen()` holds the request for one pill morph,
- * then fires.
- */
 Singleton {
     id: root
 
@@ -27,11 +12,6 @@ Singleton {
     property bool colorBusy: false
     readonly property bool busy: shotBusy || colorBusy
 
-    /**
-     * XDG_PICTURES_DIR is often unset even when user-dirs.dirs names a folder,
-     * so ask xdg-user-dir once at startup. A missing tool leaves the
-     * conventional ~/Pictures fallback in place.
-     */
     property string picturesDir: Quickshell.env("XDG_PICTURES_DIR") || (Quickshell.env("HOME") + "/Pictures")
     readonly property string defaultDir: picturesDir.replace(/\/+$/, "") + "/Screenshots"
     readonly property string dir: Flags.shotDir.length > 0 ? Flags.shotDir : defaultDir
@@ -62,12 +42,10 @@ Singleton {
         shotProc.running = true;
     }
 
-    /** Slurp region; starts immediately, the caller closes the pill first. */
     function region() {
         startShot("region", "");
     }
 
-    /** Whole screen (or `output`) after the pill has morphed away. */
     function screen(output) {
         if (busy)
             return;
@@ -91,11 +69,6 @@ Singleton {
         colorProc.running = true;
     }
 
-    /**
-     * Folder picker for the capture directory, matching the recorder's: kdialog
-     * when present, zenity otherwise. `Flags.shotDir` then points at the picked
-     * folder; an empty value follows `defaultDir`.
-     */
     function pickFolder() {
         pickProc.command = ["sh", "-c",
             "d=\"$1\"; if command -v kdialog >/dev/null 2>&1; then kdialog --getexistingdirectory \"$d\"; else zenity --file-selection --directory --filename=\"$d/\"; fi",

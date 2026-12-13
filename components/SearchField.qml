@@ -10,12 +10,6 @@ Item {
     property string placeholder: ""
     property string counterText: ""
 
-    /**
-     * Map Left/Right to the moved() signal instead of text-cursor motion. For a
-     * horizontal result strip the arrows should page the strip; without this the
-     * field swallows them until the caret sits at a text boundary, so navigation
-     * stalls mid-query.
-     */
     property bool horizontalNav: false
     readonly property alias input: field
     property alias text: field.text
@@ -26,10 +20,6 @@ Item {
     signal dismissed()
     signal keyPressed(var event)
 
-    // The root hugs the field's content height so the glyph, text, placeholder
-    // and cursor all share one baseline, instead of each anchoring to a taller
-    // box that drags them low. Heighting from the font metric keeps every
-    // verticalCenter consistent with the typed text.
     readonly property real fieldLine: field.implicitHeight
     height: fieldLine + 2
 

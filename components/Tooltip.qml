@@ -2,18 +2,6 @@ import QtQuick
 import QtQuick.Effects
 import "../Singletons"
 
-/**
- * Washi hint bubble for pill controls. Anchored to its parent control;
- * `placement` decides whether the bubble floats above (pointer down) or below
- * (pointer up), and `align` whether its left/right edge or centre lines up
- * with the control, so bubbles near the pill edge never clip off-screen. The
- * host sets `show` from the control's own HoverHandler; the bubble arms after
- * a hover delay, fades in slowly and out fast.
- *
- * Non-interactive by design: no MouseArea or HoverHandler lives here, so it
- * never steals pointer events from the controls or the mixer's hover tracker.
- * It is `visible: false` whenever fully faded, for the same reason.
- */
 Item {
     id: root
 
@@ -77,12 +65,6 @@ Item {
             GradientStop { position: 1.0; color: Theme.cardBot }
         }
 
-        /**
-         * Contrast veil: a solid bubble must read against the translucent glass
-         * and the wallpaper behind it, so the fill is deepened a notch past the
-         * plain card gradient. Kept 1px inside the border so the hairline stays
-         * crisp; keeps cream copy legible in both palettes.
-         */
         Rectangle {
             anchors.fill: parent
             anchors.margins: 1
@@ -135,8 +117,6 @@ Item {
         onPaint: {
             var ctx = getContext("2d");
             ctx.reset();
-            /* Match the bubble's bottom under its contrast veil: cardBot mixed
-             * 22% toward black, same as the fill rectangle above. */
             var c = Theme.cardBot;
             ctx.fillStyle = Qt.rgba(c.r * 0.78, c.g * 0.78, c.b * 0.78, 1);
             ctx.beginPath();

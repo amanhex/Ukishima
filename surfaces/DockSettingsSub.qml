@@ -4,20 +4,12 @@ import QtQuick
 import "../Singletons"
 import "../components"
 
-/**
- * 泊 DOCK SETTINGS index: the top-level dock settings page. Four tiles
- * navigate to sub-pages — BEHAVIOR (auto-hide, UI scale, window gap, minimal),
- * APPEARANCE (theme, OLED, glass, manual hue), APPS (pinned app list) and
- * MOTION (animation feel). Reached from the dock's gear chip and folds back
- * to the dock bar on the back chevron or an empty click.
- */
 DockPanel {
     id: root
 
     backSurface: ""
     implicitHeight: col.implicitHeight + (root.padTop + root.padBottom) * root.s
 
-    /** Sub-caption for the apps tile: how many apps are pinned live. */
     readonly property string pinSummary: DockPins.pins.length === 0
         ? "Choose which apps to pin"
         : DockPins.pins.length + (DockPins.pins.length === 1 ? " app pinned" : " apps pinned") + " · drag to reorder"

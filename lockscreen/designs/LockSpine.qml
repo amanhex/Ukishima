@@ -1,11 +1,6 @@
 import QtQuick
 import ".."
 
-/**
- * Spine — a print-index arrangement: clock on the left, vertical title on the
- * right edge, the glyph bay between them and the login under the bay. Adapted
- * from Chaldea's index-spine study.
- */
 Item {
     id: root
 

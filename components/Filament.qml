@@ -3,10 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../Singletons"
 
-/**
- * Battery thread primitive for the link surface, matches the mixer fader's
- * filament look: one thin horizontal thread with a warm fill. level is 0..1.
- */
 Item {
     id: root
 

@@ -2,14 +2,6 @@ import QtQuick
 import QtQuick.Effects
 import "GlyphArt.js" as Art
 
-/**
- * The compound glyph from the Chaldea editorial/print studies, drawn from the
- * shared 0BSD rules. `phase` follows how many characters are in the password,
- * so the mark subdivides as you type and reverses on backspace.
- *
- * The lockscreen cannot import Theme (separate process), so the two colours in
- * GlyphArt.js are the lock's own cream/red pair.
- */
 Item {
     id: root
 
@@ -18,10 +10,6 @@ Item {
     property var host: null
     readonly property bool isSharpCapture: root.host ? (root.host.background === "capture" && root.host.blurMax <= 16) : false
     readonly property real effectiveGroundOpacity: isSharpCapture ? 0.88 : root.groundOpacity
-    //* Readable plate behind the mark. The glyph is thin cream/red strokes,
-    //* which vanish over a sharp capture or a busy wallpaper; designs that
-    //* already sit on their own panel (Phase's faint backdrop, Reactive's
-    //* #090909 tile) turn it off.
     property bool showGround: true
     property color ground: "#090909"
     property real groundOpacity: 0.5

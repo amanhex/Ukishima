@@ -5,15 +5,6 @@ import QtQuick.Controls
 import "../Singletons"
 import "../components"
 
-/**
- * 時 TIMER surface: a countdown for the pill, drawn in the same language as the
- * recorder — a stage card carrying the clock and its drain meter, an options
- * card of hairline rows, and the gradient action bar underneath. A length is
- * picked from the preset chips or typed into the custom field in minutes; the
- * clock itself lives in the Countdown singleton, so the card can close and
- * reopen (or the daemon restart the surface) without disturbing it, and the end
- * arrives as a notification either way.
- */
 PillSurface {
     id: root
 
@@ -27,7 +18,6 @@ PillSurface {
     readonly property int total: Countdown.armedSec
     readonly property real frac: total > 0 ? Math.min(1, Countdown.remaining / total) : 0
 
-    /** The preset lengths in minutes, and whether the armed one is a preset. */
     readonly property var presetMins: [1, 5, 10, 15, 25]
     readonly property bool customArmed: presetMins.indexOf(Math.round(Countdown.presetSec / 60)) < 0
 
@@ -39,20 +29,12 @@ PillSurface {
         : (Countdown.running ? "RUNNING"
             : (Countdown.remaining > 0 && Countdown.remaining < root.total ? "PAUSED" : "READY"))
 
-    /** mm:ss; the hero runs the minutes up rather than ever showing an hour. */
     function clockText(sec) {
         const m = Math.floor(sec / 60);
         const s = sec % 60;
         return m + ":" + (s < 10 ? "0" : "") + s;
     }
 
-    /**
-     * Take up whatever is typed in the custom field and blank it, for every
-     * caller that is about to run or re-arm the clock — the action bar, a
-     * reset, a preset pick. A MouseArea does not steal focus, so the field
-     * keeps its text when the bar is tapped; without this a number under the
-     * cursor would be ignored by the very button it was typed for.
-     */
     function commitCustom() {
         const m = parseInt(minField.text);
         if (m >= 1 && m <= 600)
@@ -60,11 +42,6 @@ PillSurface {
         minField.text = "";
     }
 
-    /**
-     * Seam at the head of the drain meter, mirroring the media seek stroke.
-     * mapToItem is not reactive, so the voids force a re-eval across the morph
-     * and on every tick.
-     */
     readonly property point headPoint: {
         void root.width;
         void root.height;
@@ -76,11 +53,6 @@ PillSurface {
     ameForm: "seam"
     amePoint: headPoint
 
-    /**
-     * Mini-segmented choice control, copied from Settings and the recorder:
-     * `options` is a list of `{ label, value }`; the pill whose value equals
-     * `value` lights with a solid card-top fill and cream text.
-     */
     component MiniSeg: Rectangle {
         id: seg
         property var options: []
@@ -134,10 +106,6 @@ PillSurface {
         }
     }
 
-    /**
-     * One options-card line: a cream label on the left and a control pushed to
-     * the right, capped by a top hairline on every row but the first.
-     */
     component ORow: Item {
         id: orow
         property string name: ""
@@ -182,7 +150,6 @@ PillSurface {
         anchors.right: parent.right
         spacing: 0
 
-        /** Header: the kanji and name left, the run state right, as the recorder. */
         Item {
             width: parent.width
             height: 24 * root.s
@@ -250,7 +217,6 @@ PillSurface {
 
         Item { width: 1; height: 13 * root.s }
 
-        /** Stage card: the clock over its drain meter, as the recorder's stage. */
         Rectangle {
             id: stage
 
@@ -320,7 +286,6 @@ PillSurface {
 
         Item { width: 1; height: 13 * root.s }
 
-        /** Options card: the preset chips and the custom length, as drawer rows. */
         Rectangle {
             width: parent.width
             height: opts.implicitHeight + 16 * root.s
@@ -351,15 +316,6 @@ PillSurface {
                     }
                 }
 
-                /**
-                 * A length off the presets is typed here in minutes and taken
-                 * up by Return, the action bar, a reset or a preset pick — all
-                 * of them run `commitCustom`, which also blanks the field so
-                 * the pill reads as a prompt again (HexField's
-                 * commit-and-blank), showing the armed minutes faintly while
-                 * there is one. Enter and Space are swallowed so they apply
-                 * instead of leaking into the pill's key handling.
-                 */
                 ORow {
                     name: "Custom"
                     Rectangle {
@@ -424,7 +380,6 @@ PillSurface {
 
         Item { width: 1; height: 13 * root.s }
 
-        /** Action bar: the run control on the recorder's vermilion gradient. */
         Rectangle {
             id: actionBar
             width: parent.width

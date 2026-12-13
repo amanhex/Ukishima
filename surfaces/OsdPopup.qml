@@ -5,12 +5,6 @@ import QtQuick.Effects
 import "../Singletons"
 import "../components"
 
-/**
- * Standalone OSD overlay, fully decoupled from the pill. The pill never morphs
- * for volume/brightness/workspace flashes; this compact pill drops in below the
- * bar, holds for the flash timeout, then fades away. Content stays at fixed
- * geometry the whole time, so the level bar never stretches.
- */
 Item {
     id: popup
 
@@ -18,7 +12,6 @@ Item {
     property string screenName: ""
     property bool suppressed: false
     property bool expanded: false
-    /** Waybar mode draws workspaces itself; suppress its redundant flash. */
     property bool workspaceFlash: true
 
     readonly property bool active: osd.flashing
@@ -41,10 +34,6 @@ Item {
         }
     }
 
-    /**
-     * The shell: the same material as the bar, a full-height capsule with a
-     * soft veil and a drop shadow so it reads as a floating overlay.
-     */
     LiquidGlass {
         id: glass
         anchors.fill: parent

@@ -4,10 +4,6 @@ import QtQuick
 import "../Singletons"
 import "../components"
 
-/**
- * 制 DOCK BEHAVIOR: auto-hide, UI scale, window gap, minimal mode.
- * Reached from DOCK SETTINGS and folds back on the back chevron.
- */
 DockPanel {
     id: root
 

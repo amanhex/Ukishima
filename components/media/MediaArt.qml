@@ -5,14 +5,6 @@ import Quickshell.Widgets
 import ".."
 import "../../Singletons"
 
-/**
- * Album artwork shared by the Chaldea-style media designs.
- *
- * `host` is the Media surface: cover source, decode latch and playing state all
- * come from it, so every design shows the same cover and the same fallback.
- * `matrix` swaps the bitmap for the glyph-matrix render (Chaldea's Matrix
- * design) and `lineColor` lets each design pick its frame weight.
- */
 Item {
     id: art
 
@@ -22,13 +14,6 @@ Item {
     readonly property real s: art.host ? art.host.s : 1
     readonly property bool ready: art.host ? art.host.everReady : false
 
-    /**
-     * Cover fit: show the whole image with letterboxing while its aspect stays
-     * reasonably close to the square frame (anything up to 2:1 either way).
-     * Only art far outside that — banners, tall posters — is cropped to fill,
-     * because fitting it would leave the frame mostly empty. Tune the 2 / 0.5
-     * pair if the banding ever feels too tight or too loose.
-     */
     readonly property real coverAspect: (cover.implicitWidth > 0 && cover.implicitHeight > 0)
         ? cover.implicitWidth / cover.implicitHeight : 1
     readonly property int coverFillMode: (coverAspect > 2 || coverAspect < 0.5)
@@ -61,7 +46,6 @@ Item {
         }
     }
 
-    /** No cover yet: a tiny equalizer while playing, a note glyph otherwise. */
     Item {
         anchors.fill: parent
         visible: !art.ready && !art.matrix
@@ -100,7 +84,6 @@ Item {
         }
     }
 
-    /** Matrix design: the cover reduced to a 32x32 glyph grid. */
     Canvas {
         id: glyphs
         anchors.fill: parent

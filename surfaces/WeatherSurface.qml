@@ -5,16 +5,6 @@ import QtQuick.Controls
 import "../Singletons"
 import "../components"
 
-/**
- * 天 WEATHER surface: a live read-out of the Open-Meteo forecast already served
- * by the Weather singleton, so no extra dependency or network hops are added
- * here. Current conditions lead (hero glyph, temperature, humidity), then the
- * next few hours as a slider-free grid and a five-day daily forecast beneath a
- * hairline. Delegate data is read through `required property var modelData` and
- * column widths are derived from the container, so nothing reads undefined and
- * nothing escapes the pill. Before the first fetch lands only the header and a
- * dim waiting hint are shown.
- */
 PillSurface {
     id: root
 

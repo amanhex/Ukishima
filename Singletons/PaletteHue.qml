@@ -2,20 +2,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-/**
- * Manual-palette hue math — the exact wallcolors.py `--hue` computation,
- * rendered locally in QML so a manual palette never has to touch the shared
- * `colors.json` file. The wallpaper palette (`Dyn`) stays the source for
- * dynamic modes on both the pill and the dock; a manual hue is a per-side
- * overlay computed here from that side's own hue flags. Dragging any theme
- * slider therefore recolours only the side that owns it — no shared-file
- * rewrite, no cross-side coupling.
- *
- * `build(hueDeg, sat, dark)` mirrors `tint()`/`lerp()` and the DARK/LIGHT
- * step tables in wallcolors.py and returns the same keys Dyn exposes
- * (surface ramp, primary pair, outline, text tiers), so consumers swap a
- * `Dyn.x` branch for a `PaletteHue.build(...).x` branch with the same shape.
- */
 Singleton {
     id: root
 

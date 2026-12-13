@@ -3,42 +3,21 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../Singletons"
 
-/**
- * One tray entry: the thumbnail card, its name below it, the hover remove
- * button, and the drag-out / click / double-click handling. The strip and the
- * strip in FileTraySurface delegates to this, so the entry looks and behaves
- * the same wherever it is used and only the geometry comes from the caller.
- *
- * Drag-out starts a real OS drag (`Drag.startDrag`) carrying both text/uri-list
- * (file managers, uploads) and text/plain (editors, chat boxes). The tile never
- * moves; the drag is armed by pointer motion past a small threshold so a click
- * stays a click. Right-click removes the entry, as the hover ✕ does.
- */
 Item {
     id: cell
 
     property real s: 1
     property string path: ""
 
-    /**
-     * Held false until the surface's open morph has settled. Decoding a
-     * thumbnail and spawning a preview process both land on the GUI thread, and
-     * doing either while the pill is still growing shows up as a stutter; the
-     * tile shows its type glyph until the morph is done, then swaps in the art.
-     */
     property bool ready: true
-    /** The strip's keyboard/wheel focus; draws the ring and takes Enter. */
     property bool focused: false
 
-    /** Raised on press so a click also moves the strip's focus here. */
     signal focusRequested()
 
     readonly property bool image: FileTray.isImage(cell.path)
     readonly property var preview: FileTray.previews[cell.path]
     readonly property bool previewImage: preview !== null && preview !== undefined && preview.image !== undefined
     readonly property bool previewText: preview !== null && preview !== undefined && preview.text !== undefined
-    /* A local image loads straight from the source; video stills and text
-     * excerpts come from the shared preview map. */
     readonly property string thumb: !cell.ready ? ""
         : (cell.previewImage ? cell.preview.image
         : (cell.image ? FileTray.uriFor(cell.path) : ""))
@@ -48,11 +27,8 @@ Item {
     property bool dragging: false
     property bool dragged: false
 
-    /* Previews spawn a process (ffmpeg for a video still, head for a text
-     * excerpt), so they wait for the same settle as the thumbnail. */
     onReadyChanged: if (cell.ready) FileTray.ensurePreview(cell.path)
 
-    /** Arm the OS drag; the tile stays put until the compositor takes over. */
     function startOutboundDrag() {
         if (dragging)
             return;
@@ -63,13 +39,8 @@ Item {
                 "text/uri-list": FileTray.uriList([cell.path]),
                 "text/plain": FileTray.plainFor(cell.path)
             })
-            /* Shrink the overlay's input region before the drag goes out (see
-             * FileTray.dragging): the compositor hands the drag to whatever
-             * surface is under the pointer. */
             FileTray.dragging = true;
             proxy.Drag.active = true;
-            /* The returned action is not a success signal — Qt reports
-             * IgnoreAction here even for drops the target accepted. */
             proxy.Drag.startDrag(Qt.CopyAction);
         } finally {
             FileTray.dragging = false;
@@ -80,9 +51,6 @@ Item {
         dragGuard.restart();
     }
 
-    /* A hidden proxy carries the drag, as in Ryoku's FileDragArea: the Drag
-     * attached object outlives the pointer grab cleanly once there is no mouse
-     * handler on the same item. */
     Item {
         id: proxy
         anchors.fill: frame
@@ -175,9 +143,6 @@ Item {
     Rectangle {
         id: removeBtn
         z: 2
-        /* Sit inside the card, clear of the rounded outline: a 1px inset put
-         * the circle straight on the border, and anchoring into the thumbnail's
-         * subtree resolved against the wrong edge. 6px keeps a visible gap. */
         anchors.top: frame.top
         anchors.right: frame.right
         anchors.topMargin: 6 * cell.s
@@ -216,9 +181,6 @@ Item {
     MouseArea {
         id: area
         anchors.fill: parent
-        /* The views are Flickables: without this the strip steals the press once
-         * the pointer travels, so the tile scrolls instead of starting a drag —
-         * and a stolen press also eats the click that copies. */
         preventStealing: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
@@ -232,12 +194,8 @@ Item {
             cell.focusRequested();
         }
         onPositionChanged: (mouse) => {
-            /* Only a left-button travel arms the drag; a right press is on its
-             * way to removing the tile. */
             if (!pressed || pressButton !== Qt.LeftButton || cell.dragging)
                 return;
-            /* Manhattan travel, as in the reference implementations: a couple of
-             * pixels of hand tremor stays a click. */
             if (Math.abs(mouse.x - pressAt.x) + Math.abs(mouse.y - pressAt.y) < 8 * cell.s)
                 return;
             cell.startOutboundDrag();

@@ -4,17 +4,11 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * Chaldea "Ledger": a ruled table. Every dial and stat becomes a numbered row
- * with its level bar and value, so the whole machine reads as one ledger page.
- * `host` is SysmonSurface.
- */
 Item {
     id: ledger
 
     property var host: null
     readonly property real s: ledger.host ? ledger.host.s : 1
-    /** The surface's own margins are the outer padding; designs add none. */
     readonly property real pad: 0
     readonly property color accent: Theme.vermLit
     readonly property color line: Theme.border

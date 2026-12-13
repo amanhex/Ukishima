@@ -4,11 +4,6 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * Chaldea "Matrix": the cover reduced to a 32x32 glyph grid, a numbered
- * readout beside it, and a ruled seek line — the terminal, hardware-panel
- * take on the player. `host` is Media.
- */
 Item {
     id: matrix
 

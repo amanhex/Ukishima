@@ -3,15 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-/**
- * One shared event-driven watcher for the internal laptop backlight. Every pill
- * carries an Osd, so watching here keeps it a single watcher instead of one per
- * monitor. A `udevadm monitor` on the backlight subsystem delivers a KERNEL
- * uevent on every brightness write; the matching line triggers a single sysfs
- * read. `changed` fires only when the value actually moved, so the initial
- * populate and irrelevant events never flash the OSD. The watcher is respawned
- * (capped) if it ever exits instead of polling on a timer.
- */
 Singleton {
     id: root
 
@@ -21,7 +12,6 @@ Singleton {
 
     signal changed()
 
-    /** Respawn budget; reset by `stableReset` once the watcher has stayed live. */
     property int restartCount: 0
 
     Timer {

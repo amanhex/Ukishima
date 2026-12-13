@@ -6,19 +6,6 @@ import Quickshell.Widgets
 import "../Singletons"
 import "../components"
 
-/**
- * Power surface: a row of hand-drawn session glyphs split by a hairline into a
- * safe group (lock, logout, sleep; fire on tap) and a destructive group
- * (restart, shutdown; press-and-hold). Holding a destructive tile ramps a
- * bottom-up heat fill, releasing early drains it, so a stray click can never
- * reboot the machine. Only the hovered, focused or held action shows its label.
- *
- * Arrow keys move a keyboard focus across the tiles; the focused tile lights and
- * docks the soul bead exactly like a hovered one. Enter fires a safe tile at
- * once; on a destructive tile a held Enter drives the same heat fill as a
- * pointer hold (release before it completes drains), so the keyboard path can
- * never reboot on a single keystroke either.
- */
 PillSurface {
     id: root
 
@@ -65,10 +52,6 @@ PillSurface {
         root.requestClose();
     }
 
-    /**
-     * Slide keyboard focus across the tiles; `dir` is +1 (right) or -1 (left).
-     * Releases any held heat so focus never drags a half-filled tile with it.
-     */
     function move(dir) {
         keyHeld = false;
         if (focusIndex < 0)
@@ -77,11 +60,6 @@ PillSurface {
             focusIndex = Math.max(0, Math.min(actions.length - 1, focusIndex + dir));
     }
 
-    /**
-     * Enter pressed on the focused tile. A safe tile fires at once; a destructive
-     * tile latches keyHeld so its delegate ramps the heat fill, mirroring a
-     * pointer hold. Returns true when a tile consumed the key.
-     */
     function pressFocused() {
         if (focusIndex < 0 || focusIndex >= actions.length)
             return false;
@@ -93,10 +71,6 @@ PillSurface {
         return true;
     }
 
-    /**
-     * Enter released: drop the destructive hold so an early release drains the
-     * heat instead of confirming.
-     */
     function releaseFocused() {
         keyHeld = false;
     }
@@ -189,10 +163,6 @@ PillSurface {
                         root.hoverY = c.y - 9 * root.s;
                     }
 
-                    /**
-                     * A held Enter on the focused destructive tile drives the same
-                     * heat fill as a pointer hold; dropping the key drains it.
-                     */
                     readonly property bool keyDriving: tile.kbFocus && root.keyHeld && cell.modelData.confirm
                     onKeyDrivingChanged: {
                         if (tile.keyDriving)
@@ -223,13 +193,6 @@ PillSurface {
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
                     }
 
-                    /**
-                     * Heat fill lives in a ClippingRectangle that carries the
-                     * tile's corner radius. A plain Rectangle with its own radius
-                     * gets it clamped to height/2 while the fill is still flat,
-                     * so corners poked outside the tile outline on the first beat
-                     * of every hold.
-                     */
                     ClippingRectangle {
                         anchors.fill: parent
                         anchors.margins: 1

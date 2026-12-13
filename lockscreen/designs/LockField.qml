@@ -1,12 +1,6 @@
 import QtQuick
 import QtQuick.Effects
 
-/**
- * Visual password field for the lock designs. Input itself stays on
- * LockSurface's raw key handler (the only path that survives a WlSessionLock
- * without dropping characters); this only paints the dots, the prompt, the
- * error state and the enter button.
- */
 Item {
     id: root
 
@@ -18,9 +12,6 @@ Item {
     property color ground: "#090909"
     readonly property bool isSharpCapture: root.host ? (root.host.background === "capture" && root.host.blurMax <= 16) : false
     readonly property real effectiveGroundOpacity: isSharpCapture ? 0.90 : root.groundOpacity
-    //* Opacity of the dark plate under the prompt/dots. The line-only style
-    //* draws no fill at all, so over a sharp capture or a busy wallpaper the
-    //* 11-12px mono text and dots sat directly on whatever was behind them.
     property real groundOpacity: 0.55
     property bool boxed: false
     property bool showEnter: true
@@ -35,9 +26,6 @@ Item {
     implicitHeight: 44
     implicitWidth: 300
 
-    //* Readable plate under the prompt, dots and enter button. Kept for both
-    //* styles: the boxed variant only tinted white at 0.04 over whatever was
-    //* behind it, which is not a background on a sharp capture.
     Rectangle {
         anchors.fill: parent
         radius: Math.max(root.radius, 4)

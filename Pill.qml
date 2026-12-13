@@ -12,16 +12,6 @@ import "components"
 import "surfaces"
 import "lib/cycle.js" as Cycle
 
-/**
- * The pill body. One element carries every state. Width/height driven by `state`
- * (rest, hover/pinned, mixer, calendar) with a no-overshoot easing so surfaces
- * grow out of the pill in place. Surfaces are stacked absolutely and cross-fade.
- *
- * Hover comes from a passive HoverHandler, pin from a passive TapHandler, so
- * neither swallows pointer events from the surfaces stacked above: workspace
- * dots, the clock target, tray icons and the mixer faders get their own clicks
- * and drags.
- */
 Item {
     id: pill
 
@@ -30,95 +20,40 @@ Item {
     property var barWindow
     property string surface: ""
 
-    /**
-     * Names this window to the centred picker. Every `Dropdown` under the pill
-     * reports this so the picker is drawn by the pill's own overlay window and
-     * not the dock's, and only on this monitor.
-     */
     readonly property string pickerKey: "pill:" + screenName
 
-    /**
-     * Tail retention: a closed surface keeps its object tree alive until its
-     * own countdown elapses so a quick return is still instant. Every closed
-     * surface is tracked by name in `closedAt` and swept independently, so
-     * closing one never extends another's tail. When memory saver is on each
-     * surface gets a tiered cooldown (heavy/thirsty surfaces evict sooner);
-     * when off, closed surfaces stay resident for the whole session and only
-     * the explicit `unloadAll` IPC drops them.
-     */
     property string prevSurface: ""
 
-    /**
-     * Idle (ms) before a closed surface is unloaded, keyed by surface name,
-     * scaled from the Flags.unloadSec base (`unloadS` here). The two heaviest
-     * surfaces (wallpaper, mixer) keep the shortest tail, the four thirstiest
-     * frequent fliers get one generous reset, and everything else — which is
-     * every settings sub-surface — drops at the base rather than double it, so
-     * walking the whole settings tree costs one tier instead of two.
-     */
     readonly property real unloadS: (Flags.memorySaver ? Math.max(10, Flags.unloadSec) : 1e12)
     readonly property var unloadIdleMs: ({
-        // heaviest, evict first
         wallpaper:   unloadS * 1000,
         mixer:       unloadS * 1000,
         sound:       unloadS * 1000,
-        // thirsty frequent fliers: one generous reset, then reclaim
         clipboard:   unloadS * 2 * 1000,
         media:       unloadS * 2 * 1000,
         recorder:    unloadS * 2 * 1000,
         calendar:    unloadS * 2 * 1000,
-        // everything else: the base tier, so a settings sweep releases as it goes
         default:     unloadS * 1000
     })
 
-    /**
-     * Ceiling on how many closed surfaces may stay resident at once. Every tier
-     * countdown is independent, so sweeping the whole settings tree in a few
-     * seconds used to leave every page it touched alive until its own tail ran
-     * out — the burst outruns the countdown it is racing. Past this many, the
-     * longest-waiting surface is reclaimed on the next sweep whatever tier it is
-     * on. Four covers the re-toggle burst the tail exists for (close a page, hop
-     * to another, hop back) without letting a full sweep accumulate.
-     *
-     * This is a bound, not a large saving. A settings page measures around
-     * 0.4 MiB each once its fonts are mapped, so the cap trims a few MiB off a
-     * fast sweep; the memory a surface sweep used to appear to cost was almost
-     * entirely the one-time font mapping behind it (see Theme.fontJpWeight).
-     */
     readonly property int unloadKeepMax: 4
 
-    /**
-     * Every surface that has stopped being open, keyed by surface name, with
-     * the epoch ms it closed. `surfaceItem` drops the entry when the surface
-     * reopens (that *is* the "reset the clock and wait again" of the tail);
-     * the sweep timer unloads each entry once its own tier has elapsed.
-     */
     property var closedAt: ({})
 
     onSurfaceChanged: {
         if (pill.prevSurface.length > 0 && pill.prevSurface !== pill.surface)
             pill.scheduleUnload(pill.prevSurface);
         pill.prevSurface = pill.surface;
-        /* Build the loader before waybarPopupSize runs. If the size binding were the
-           thing that activated it, the new item's anchors would read the host width
-           that binding is still sizing, and QML reports that as a binding loop.
-           Activating here is a plain handler write, so nothing re-enters. */
         if (pill.waybar && pill.surface.length > 0) {
-            /* A module declares its anchor before opening (requestWaybarSurface).
-               An open that did not — an IPC keybind, a settings sub-page — must not
-               inherit the last module's anchor, or it slides off to that side. */
             if (!pill.waybarAnchorPending) {
                 pill.waybarPopupAnchor = null;
                 pill.waybarPopupAlign = "center";
             }
             pill.surfaceItem(pill.surface);
-            /* The surface takes over from the drawer it was opened from. Drop the
-               drawer holds now, or closing the surface re-expands the drawer. */
             pill.hoverLatch = false;
             pill.expandLatch = false;
         }
         pill.waybarAnchorPending = false;
-        /* Latch the presented name so a closing waybar card keeps its geometry while it fades. */
         if (pill.surface.length > 0)
             pill.waybarPopupName = pill.surface;
     }
@@ -126,18 +61,9 @@ Item {
     Component.onCompleted: Surfaces.register(pill)
 
     property bool hovered: false
-    /**
-     * True while a reveal interaction is in flight: the pointer touched the
-     * reveal strip and is still over it or the collapsed pill it pulled in.
-     * The strip sits in the input mask even when the pill is hidden, so this
-     * persists across the strip -> pill transition until the pointer leaves,
-     * keeping the mask covering both and the pill collapsed until it is
-     * clicked.
-     */
     property bool revealSession: false
     property bool pinned: false
     property bool forcePinned: false
-    /** Latch held by an explicit Expand click in the media card. Unlike hoverLatch it survives cursor exit, so the expanded pill stays up until the user dismisses it (tap the pill, open a surface, or focus loss). */
     property bool expandLatch: false
 
     readonly property bool held: pinned || forcePinned
@@ -176,7 +102,6 @@ Item {
     readonly property bool updateOpen: surface === "update"
     readonly property bool profileOpen: surface === "profile"
     readonly property bool surfacestylesOpen: surface === "surfacestyles"
-    /** The settings page and every sub-page it can navigate to, by name. */
     readonly property var settingsSurfaces: [
         "appearance", "appcat", "surfacestyles", "display", "modules", "theme",
         "accent", "glass", "fontcolor", "interface", "rightclick", "fontpicker",
@@ -199,20 +124,12 @@ Item {
     readonly property bool surfaceOpen: surface.length > 0
     property bool hoverLatch: false
 
-    /** Clear every hold the waybar drawer can have: chevron, empty-bar tap, pin. */
     function closeWaybarDrawer() {
         hoverLatch = false;
         expandLatch = false;
         pinned = false;
     }
 
-    /**
-     * False for the first seconds after the shell maps. Hyprland hands pointer
-     * focus to a freshly mapped layer surface at the cursor's position, which
-     * the window-level HoverHandler reads as a pill hover and latches the pill
-     * open (issue #20). Latching only after boot settles filters that spurious
-     * enter; a real hover during the window just expands late, harmlessly.
-     */
     property bool bootSettled: false
 
     Timer {
@@ -223,90 +140,32 @@ Item {
 
     readonly property bool expanded: surfaceOpen || held || hoverLatch || expandLatch
 
-    /**
-     * First expansion (hover, latch, held, or any surface) marks weather as
-     * actually wanted, so its refresh/fetch network work starts only then. The
-     * chip itself is always built and renders the cached forecast instantly.
-     */
     onExpandedChanged: {
         if (pill.expanded)
             Weather.needed = true;
     }
 
-    /**
-     * The collapsed pill becomes a compact top-centre capsule when the "strip"
-     * main display is picked: it docks flush against the top screen edge, so
-     * its top corners square off while the bottom corners stay rounded — the
-     * Dynamic Glacier silhouette. Window reservation and auto-hide behave
-     * exactly like the other faces.
-     */
     readonly property bool stripBar: Flags.mainDisplay === "strip"
 
-    /**
-     * The "waybar" main display: an edge-to-edge top bar instead of a centred
-     * capsule. Rest holds the classic waybar modules (workspaces and load on
-     * the left, clock centred, audio/radios/battery/inbox on the right); the
-     * chevron at the far right drops a detached right-edge drawer with the
-     * rest of the surfaces, so the bar itself never grows. Auto-hide keeps
-     * working: the top edge reveals the bar, a click latches it open.
-     */
     readonly property bool waybar: Flags.mainDisplay === "waybar"
 
-    /**
-     * Waybar chrome variant (see `Flags.styleWaybar`). Only read while `waybar`
-     * is on; the settings surface hides the picker otherwise.
-     *
-     *  flat     edge-to-edge slab, plain modules
-     *  rail     slab, plain modules, a centred clock tag and a hairline rail
-     *  islands  no slab; three floating rounded groups
-     *  capsule  one content-hugging island centred on the screen
-     *  minimal  no chrome at all, modules over the wallpaper
-     */
     readonly property string waybarStyle: Flags.styleWaybar || "flat"
     readonly property bool waybarRail: waybarStyle === "rail"
     readonly property bool waybarIslands: waybarStyle === "islands"
     readonly property bool waybarCapsule: waybarStyle === "capsule"
     readonly property bool waybarBare: waybarStyle === "minimal"
 
-    /**
-     * Capsule geometry, hoisted to the root so a surface card opened while the
-     * capsule is up can hang off the capsule's own end instead of the reserved
-     * bar height — the capsule floats short of the screen edges, so a card at
-     * `restH` reads as detached from it.
-     */
     readonly property real waybarCapsuleH: 34 * s
     readonly property real waybarCapsuleTop: (restH - waybarCapsuleH) / 2
-    /** Share of the bar the capsule fills at minimum, so it reads as a floating bar. */
     readonly property real waybarCapsuleMinShare: 0.62
 
-    /**
-     * The expanded waybar face is a detached right-edge drawer, not a grown
-     * bar: `mode` still reads "hover" while it is open (the latches drive it),
-     * but the bar keeps its resting size and every non-surface expansion shows
-     * the drawer below the bar's right end instead.
-     */
     readonly property bool waybarDrawer: waybar && mode === "hover"
 
-    /**
-     * Module a waybar surface popup is anchored to, and how its card aligns to
-     * that module. Set by the bar's click handlers through
-     * `requestWaybarSurface`; anything opened without an anchor — an IPC keybind,
-     * a settings sub-page — is centred under the bar rather than inheriting the
-     * previous module's side. Settings surfaces keep their own right-end
-     * placement (see `waybarPopupX`).
-     */
     property Item waybarPopupAnchor: null
     property string waybarPopupAlign: "right"
-    /** True only for the open that `requestWaybarSurface` just declared an anchor for. */
     property bool waybarAnchorPending: false
-    /**
-     * The last surface presented in waybar. Latched, not `surface`, so the card
-     * keeps its geometry while it fades out on close instead of collapsing to the
-     * bar. Set in `onSurfaceChanged`.
-     */
     property string waybarPopupName: ""
 
-    /** Open a surface from a bar module so its card hangs under that module. */
     function requestWaybarSurface(name, anchor, align) {
         waybarPopupAnchor = anchor || null;
         waybarPopupAlign = align || "right";
@@ -314,24 +173,11 @@ Item {
         requestSurface(name);
     }
 
-    /**
-     * True while a surface's loader is actually built. `waybarPopupName` is
-     * latched so a closing card keeps its geometry while it fades, but once the
-     * loader is reclaimed the size binding must stop measuring it: re-entering
-     * `surfaceItem` to rebuild a reclaimed loader is a write back into the
-     * binding's own dependency chain, which QML reports as a waybarPopupSize
-     * binding loop.
-     */
     function surfaceLoaderActive(name) {
         const ld = name && pill.loaders[name] ? pill.loaders[name]() : null;
         return !!ld && ld.active === true;
     }
 
-    /**
-     * The surface card's size in waybar mode. Normal modes still morph the pill
-     * to this size; waybar keeps the bar at rest and draws the card in a
-     * detached host under the module instead.
-     */
     readonly property var waybarPopupSize: (waybar && waybarPopupName && surfaces[waybarPopupName]
             && surfaceLoaderActive(waybarPopupName))
         ? surfaces[waybarPopupName].size()
@@ -339,10 +185,6 @@ Item {
     readonly property real waybarPopupW: Math.min(waybarPopupSize.width, barWidth - 16 * s)
     readonly property real waybarPopupH: waybarPopupSize.height
     readonly property real waybarPopupY: {
-        /* Capsule mode: the capsule floats short of the bar's reserved height, so
-           a card with no module to anchor to (Settings, a drawer tile, an IPC
-           open) hangs off the capsule's own bottom edge instead of `restH`, which
-           would leave it visibly detached from the capsule. */
         if (waybar && waybarCapsule && !waybarPopupAnchor)
             return capsulePanel.mapToItem(pill, 0, capsulePanel.height).y + 6 * s;
         return restH + 8 * s;
@@ -364,84 +206,35 @@ Item {
             else
                 x = p.x + a.width - w;
         } else if (isSettingsSurface(pill.waybarPopupName)) {
-            /* Settings and its sub-pages never centre: they stay hung on the
-               capsule's right end (or the screen's right edge in the other
-               styles), so the whole settings stack shares one edge however it
-               was reached. */
             x = pill.waybarCapsule
                 ? capsulePanel.mapToItem(pill, capsulePanel.width, 0).x - w
                 : pill.width - w - 10 * s;
         } else if (pill.waybarCapsule && pill.waybarPopupAlign !== "center") {
-            /* Capsule mode, no module to hang from: align the card's right edge to
-               the capsule's own right end, read from the laid-out panel so it
-               tracks the capsule's width instead of a hardcoded offset. */
             x = capsulePanel.mapToItem(pill, capsulePanel.width, 0).x - w;
         } else if (pill.waybarPopupAlign === "center") {
-            /* No module to hang from: centre the card like a modal. Drawer tiles
-               and the right-click walk (media, timer) open this way. */
             x = (pill.width - w) / 2;
         }
         return Math.max(8 * s, Math.min(x, pill.width - w - 8 * s));
     }
 
-    /** The bar's slab fill, shared by the slab, the islands and the chips' host. */
     readonly property color waybarPanel: Qt.alpha(Theme.tileBg,
         Flags.glass ? Math.min(0.95, 0.8 * Flags.pillOpacity) : Flags.pillOpacity)
 
-    /** Chip / island tint, an overlay that reads on light and dark walls. */
     readonly property color waybarChipBg: Qt.alpha(Theme.cream, 0.08)
 
-    /**
-     * True when this pill sits on the monitor Hyprland currently has focused.
-     * Only used to drop the cursor latch on focus loss: `hidden` itself is
-     * central and does not key off monitor focus, so transient (OSD/toast)
-     * appearances retract on their own even on the focused monitor.
-     */
     readonly property bool monFocused: Wm.screenFocused(pill.screenName)
 
-    /**
-     * Auto-hide mode retracts as soon as this monitor loses focus, even if the
-     * cursor is still over the strip or pill: a click only expands the pill
-     * temporarily, so focus loss (or cursor exit, via graceTimer) is what
-     * releases the latch. Outside auto-hide the pill's pin still holds.
-     */
     onMonFocusedChanged: if (!monFocused && (Flags.autoHide || waybarDrawer)) {
         revealSession = false;
         hoverLatch = false;
         expandLatch = false;
     }
 
-    /**
-     * True when a transient overlay owns the pill: an OSD flash (workspace,
-     * volume, track, brightness, battery, record), a notification toast, or a
-     * quick-record overlay. These pop the pill open without the cursor ever
-     * getting involved, so the pill must let them finish and then retract on
-     * its own — transients hold the pill up, but they leave no latch behind.
-     * Waybar toasts are exempt: the bar stays at rest and the card stands alone.
-     */
     readonly property bool transientLive: (toastActive && !waybar) || quickChoosing || quickCounting
 
-    /**
-     * True when the pill should retract off the top edge: auto-hide is on and
-     * nothing is holding the pill open — no reveal session under the cursor, no
-     * expansion (pin, latch or open surface), no in-flight file drop, no game
-     * bar, and no live transient overlay. This is the single central gate for
-     * auto-hide: it deliberately does not key off monitor focus, so any
-     * cursor-less appearance (a workspace switch, an OSD flash, a toast, a
-     * quick-record overlay) retracts by itself once it is done. The reveal
-     * strip above it still catches the pointer, so a hidden pill slides back in
-     * on reach. Deliberately ignores raw `hovered`: the reveal session flag
-     * (with its 350ms grace) is what keeps the pill up while the cursor is near
-     * it, so a cursor sitting on the strip's edge cannot bounce it.
-     */
     readonly property bool hidden: Flags.autoHide && !revealSession && !expanded && !dragActive
         && !transientLive && mode !== "game"
 
-    /**
-     * The special workspace shown on this pill's monitor, surfaced as a plain word
-     * in place of the clock so it is obvious you are looking at the minimized stash
-     * or the private space rather than your real desktop. Empty in the normal case.
-     */
     readonly property string specialView: {
         var sw = Wm.specialWorkspaceName(pill.screenName);
         if (sw && sw.indexOf("special:") === 0) {
@@ -458,62 +251,22 @@ Item {
         return "";
     }
     readonly property bool toastActive: Notifs.popups.length > 0
-    /**
-     * Whether the toast card is mounted. Waybar floats it as a detached overlay
-     * that never claims the bar's mode — so the bar stays at rest (and the
-     * chevron can still open the drawer) while it shows. Other modes route
-     * through the "toast" morph mode unchanged.
-     */
     readonly property bool toastShown: waybar ? toastActive : mode === "toast"
     readonly property bool osdActive: osd.flashing
 
-    /**
-     * A transient OSD (workspace switch, volume, brightness) that starts while
-     * a non-critical toast is showing retires that toast permanently instead of
-     * covering it and letting it reappear — a covered-and-returned toast reads
-     * as a second notification. Critical toasts are never covered or retired:
-     * the mode ladder gives them priority over the OSD.
-     */
     onOsdActiveChanged: if (osdActive && toastActive && !Notifs.toastCritical) Notifs.clearPopups()
 
-    /**
-     * Quick-record overlays belong only to the focused monitor the keybind
-     * targeted, so a single chooser and a single countdown toast appear. The
-     * standalone chooser is suppressed while the morphing recorder surface owns the
-     * pill; the countdown toast yields to the surface too (the surface shows its
-     * own in-bar countdown there).
-     */
     readonly property bool quickHere: ScreenRec.quickMon === screenName
     readonly property bool quickChoosing: quickHere && ScreenRec.quickChoosing && !surfaceOpen
     readonly property bool quickCounting: quickHere && ScreenRec.counting && !recorderOpen
 
-    /**
-     * The resting face's base grid: a fixed 160x38, scaled by the monitor
-     * factor alone. "UI scale" is the one size control — it moves `s`, so it
-     * moves this face and every other surface together. A second pair of
-     * width/height multipliers used to sit beside it, which could only ever
-     * disagree with the scale they were measured against, and is gone.
-     */
     readonly property real restW: 160 * s
     readonly property real restH: 38 * s
 
-    /**
-     * Strip-face geometry: a compact top-centre notch pill. Its width is
-     * computed explicitly (not from the row's implicit width) so the media
-     * title can be elided to exactly what the budget allows; on a 1920px
-     * screen the content lands around 500-600px wide. Lower-priority sections
-     * (visualizer, then media) fold away first when the budget tightens.
-     */
     readonly property real stripPad: 20 * s
     readonly property real stripGap: 16 * s
     readonly property real stripCap: Math.max(320 * s, Math.min(600 * s, (barWindow ? barWindow.width : 1920 * s) - 60 * s))
 
-    // No strip-face zoom property lives here any more. The width slider used to
-    // scale the whole notch (content and box) through a transform, with the
-    // layout width multiplied to match, and both halves are gone: the notch now
-    // draws at the size `stripFaceW` already measured, and the row is its own
-    // size again. Keeping a scale of 1 would have left a transform that cannot
-    // do anything but still has to agree with the width it was computed from.
     readonly property real stripArtW: 22 * s
     readonly property real stripMinTitle: 55 * s
     readonly property real stripMaxTitle: 220 * s
@@ -521,7 +274,6 @@ Item {
     readonly property real stripVizW: (Cava.bars * 1.8 + (Cava.bars - 1) * 1.2) * s
     readonly property real stripRecW: 9 * s + 6 * s + stripRecTime.implicitWidth
 
-    /** Media-side gaps depend only on the visualizer and recorder states. */
     readonly property int stripMediaGaps: 1 + (Cava.active ? 1 : 0) + (ScreenRec.recording ? 1 : 0) + (Cava.active && ScreenRec.recording ? 1 : 0)
 
     readonly property bool stripMedia: Players.has && stripRoomForTitle >= stripMinTitle
@@ -547,7 +299,6 @@ Item {
     readonly property real hoverPad: 20 * s
     readonly property real hoverW: hoverRow.implicitWidth + 2 * hoverPad
     readonly property real hoverH: 58 * s
-    /** Chaldea mixer layouts carry a flat 16*s inset, so their card gets 8*s more height at the foot. */
     readonly property real mixerH: (["comb", "slats", "stipple", "weave"].indexOf(Flags.styleMixer) >= 0 ? 222 : 214) * s
     readonly property real soundW: 460 * s
     readonly property real launcherW: 360 * s
@@ -556,7 +307,6 @@ Item {
     readonly property real clipboardH: 332 * s
     readonly property real fileTrayW: 640 * s
     readonly property real fileTrayH: 224 * s
-    //* Three card columns on the deck, and a full-surface line length once a note is open.
     readonly property real scratchW: 556 * s
     readonly property real scratchH: 348 * s
     readonly property real wallpaperW: 720 * s
@@ -577,17 +327,9 @@ Item {
     readonly property real profileW: 620 * s * settingsScale
     readonly property real fontpickerW: 360 * s * settingsScale
     readonly property real toastW: 342 * s
-    /**
-     * Detached waybar toast card geometry; the overlay input mask reuses it.
-     * Centred like a banner, not hung off a module. With auto-hide the whole
-     * pill slides off the top, so add its hidden offset back to keep the card
-     * on screen while the bar itself stays at rest.
-     */
     readonly property real hiddenOffset: height + (barWindow ? barWindow.topGap : 0)
     readonly property real toastX: waybar ? Math.max(8 * s, (width - toastW) / 2) : 0
-    /** Card position in overlay space, for the input mask (the pill itself slides). */
     readonly property real toastScreenY: waybar ? (hidden ? 12 * s : restH + 8 * s) : 0
-    /** Card position in pill space, for the host (the pill's own slide is added back). */
     readonly property real toastY: waybar ? toastScreenY + (hidden ? hiddenOffset : 0) : 0
     readonly property real toastCardW: waybar ? toastW : width
     readonly property real toastCardH: waybar
@@ -604,18 +346,6 @@ Item {
     readonly property real restCorner: 18 * s
     readonly property real openCorner: 22 * s
 
-    /**
-     * Latch-once lazy load. Every surface sleeps in an inactive Loader until its
-     * first open; the size and ame thunks below resolve items through here by
-     * surface name. The ordering is the trick: flip `active` before any read of
-     * the loader, so the calling binding never has the loader registered as a
-     * dep when the flip fires mid-evaluation (that read-then-write would be a
-     * binding loop). The write is idempotent and the Loader loads synchronously,
-     * so a first open reads the real implicitHeight in the same evaluation and
-     * the morph target is exact. When a surface leaves, scheduleUnload starts
-     * its own tail; opening it again before the tail fires cancels the drop, so
-     * only surfaces that stay closed actually unload.
-     */
     function surfaceItem(name) {
         if (!pill.loaders[name])
             return null;
@@ -627,15 +357,6 @@ Item {
         return ld.item;
     }
 
-    /**
-     * Single source of truth for every morphing surface, keyed by its `surface`
-     * string. Each entry owns the surface's target size (a thunk so the geometry
-     * it reads registers as a live dep of targetSize) and a thunk resolving the
-     * surface item Ame anchors to while it is open (null = Ame falls back to the
-     * pill's own hover or wake anchor). `mode`, `targetSize` and `ameSurface` all
-     * derive from this, so adding a surface is one entry here plus its Loader —
-     * no parallel ternary chains to keep in lockstep.
-     */
     readonly property var surfaces: ({
         calendar:  { size: () => { const it = surfaceItem("calendar"); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 282 * s) + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("calendar") },
         weather:   { size: () => { const it = surfaceItem("weather"); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 282 * s) + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("weather") },
@@ -674,13 +395,6 @@ Item {
         locksettings: { size: () => Qt.size(settingsW, surfaceItem("locksettings").implicitHeight + 29 * s), ame: () => surfaceItem("locksettings") }
     })
 
-    /**
-     * Loader lookup by surface name, as thunks so the map never pins a loader
-     * before it is built. The unload machinery keeps every closed surface
-     * resident for its own tiered countdown, then drops it — so opening a
-     * surface pays its build cost once, and re-opening within the tail is
-     * instant.
-     */
     readonly property var loaders: ({
         calendar:   () => ldCalendar,
         weather:    () => ldWeather,
@@ -719,13 +433,6 @@ Item {
         surfacestyles: () => ldStyles
     })
 
-    /**
-     * Arm a closed surface's own tail. Only surfaces that are actually loaded
-     * are tracked, so a name can never sit in the map pointing at an inactive
-     * loader. Reopening the surface before the tail elapses has already called
-     * cancelUnload by the time this could re-fire, so the countdown restarts
-     * on the next close — "open again before its tier elapses, stay alive".
-     */
     function scheduleUnload(name) {
         if (!name || !pill.loaders[name])
             return;
@@ -744,11 +451,6 @@ Item {
             sweepTimer.stop();
     }
 
-    /**
-     * This surface's own idle window, from the tier map by surface name.
-     * Loaders not actually defined (typo'd or removed names) fall through to
-     * the full default so they never evict accidentally early.
-     */
     function idleFor(name) {
         var v = pill.unloadIdleMs[name];
         if (v === undefined)
@@ -756,11 +458,6 @@ Item {
         return v;
     }
 
-    /**
-     * Reclaim one closed surface: tear its loader down and forget the countdown.
-     * Returns whether a live loader was actually dropped, so callers can tell a
-     * real teardown (worth a GC) from a name that was already inert.
-     */
     function dropClosed(name) {
         const fn = pill.loaders[name];
         const ld = fn ? fn() : null;
@@ -771,13 +468,6 @@ Item {
         return wasLive;
     }
 
-    /**
-     * Periodic sweep. Each closed surface carries its own timestamp, so every
-     * one is dropped independently once its own tier has elapsed; unloading one
-     * never shortens or lengthens another's countdown. The list is walked
-     * oldest-first so `unloadKeepMax` evicts the surface that has waited longest,
-     * which is the one whose remaining tail buys the least.
-     */
     Timer {
         id: sweepTimer
         interval: 5000
@@ -791,7 +481,6 @@ Item {
             var dropped = false;
             for (var i = 0; i < names.length; i++) {
                 const name = names[i];
-                // over the cap, or past its own tier: reclaim
                 if (i >= pill.unloadKeepMax || now - pill.closedAt[name] >= pill.idleFor(name)) {
                     if (pill.dropClosed(name))
                         dropped = true;
@@ -806,22 +495,11 @@ Item {
         }
     }
 
-    /**
-     * Detached JS models/closures outlive a Loader teardown until the engine's
-     * next major collection. A GC right after an eviction reclaims those
-     * wrappers up-front instead of piling into a later spike. Guarded because
-     * the `gc` global is not available in every JS environment.
-     */
     function reapJs() {
         if (typeof gc === "function")
             gc();
     }
 
-    /**
-     * Drop every closed surface now, regardless of how much of its tail is
-     * left. The open surface is never in `closedAt`, so it is untouched. This
-     * is what the unloadAll IPC routes to every pill.
-     */
     function unloadClosedSurfaces() {
         var names = Object.keys(pill.closedAt);
         var dropped = false;
@@ -843,27 +521,14 @@ Item {
         : (toastActive && !held && !waybar ? "toast"
         : (expanded ? "hover" : "rest"))))))))
 
-    /**
-     * AppImage drag-install state, live only while a file hovers the resting pill.
-     * `dragStage` walks hover -> installing -> done, or bad for a non-AppImage drop.
-     */
     property bool dragActive: false
     property string dragName: ""
     property string dragStage: ""
-    /** The hover face is a tray drop, not an install drop (strip reveals only). */
     property bool dragKeep: false
 
     signal requestSurface(string name)
     signal requestClose()
 
-    /**
-     * Call `method` on the item of the surface named `name`, if that surface is
-     * the one open, passing `arg` when given. One guard for the keyboard
-     * wrappers below so each surface does not grow its own copied open-check.
-     * Never activates a loader: a surface that was never opened has no item, so
-     * the call is a no-op. Returns the method's result, or false when the
-     * surface is not open.
-     */
     function surfaceCall(name, method, arg) {
         if (pill.surface !== name || !pill.loaders[name])
             return false;
@@ -873,35 +538,18 @@ Item {
         return ld.item[method](arg);
     }
 
-    /**
-     * Forward an arrow-key nudge to the open mixer's targeted fader. Returns true
-     * when the mixer is open and a fader consumed the step.
-     */
     function mixerStep(deltaPct) {
         return pill.surfaceCall("mixer", "stepFocused", deltaPct);
     }
 
-    /**
-     * Move the open mixer's keyboard focus across the fader row; `dir` is +1
-     * (right) or -1 (left). No-op unless the mixer is open.
-     */
     function mixerFocusMove(dir) {
         pill.surfaceCall("mixer", "moveFocus", dir);
     }
 
-    /**
-     * Forward an arrow-key nudge to the open recorder's focused audio fader.
-     * Returns true when the recorder is open and a revealed fader consumed it.
-     */
     function recorderStep(deltaPct) {
         return pill.surfaceCall("recorder", "stepFocused", deltaPct);
     }
 
-    /**
-     * Resolve which settings-family surface owns keyboard row navigation right
-     * now: the category index or one of its morphing sub-surfaces. Returns null
-     * when none of them is open.
-     */
     function rowNavSurface() {
         if (pill.appearanceOpen)
             return ldAppearance.item;
@@ -930,10 +578,6 @@ Item {
         return null;
     }
 
-    /**
-     * Move the focused settings row by `dir` (+1 down, -1 up), carrying the soul
-     * seam. Returns true when a settings-family surface is open and consumed it.
-     */
     function settingsMove(dir) {
         var nav = pill.rowNavSurface();
         if (!nav)
@@ -942,10 +586,6 @@ Item {
         return true;
     }
 
-    /**
-     * Step the focused settings row's control: a segmented choice cycles by
-     * `dir`, a toggle is set on (dir > 0) or off. Returns true when consumed.
-     */
     function settingsAdjust(dir) {
         var nav = pill.rowNavSurface();
         if (!nav)
@@ -954,10 +594,6 @@ Item {
         return true;
     }
 
-    /**
-     * Activate the focused settings row: a toggle flips, a nav row opens its
-     * sub-surface. Returns true when a settings-family surface is open.
-     */
     function settingsActivate() {
         var nav = pill.rowNavSurface();
         if (!nav)
@@ -966,11 +602,6 @@ Item {
         return true;
     }
 
-    /**
-     * A tile was picked in the standalone quick-record chooser. Screen with several
-     * monitors flips to the inline sub-choice; otherwise each source kicks off its
-     * resolver (which counts down once the target is ready) and the chooser closes.
-     */
     function quickChooseSource(kind) {
         if (kind === "screen") {
             if (ScreenRec.monitors.length > 1) {
@@ -991,14 +622,6 @@ Item {
         ScreenRec.prepareScreen(name);
     }
 
-    /**
-     * Step the open surface back one level when its header bar is clicked: a
-     * settings sub-surface returns to its declared `backSurface` (THEME, ACCENT
-     * and GLASS fold back into the APPEARANCE sub-index, which and the other
-     * categories fold back into the SETTINGS index), and the index or any other
-     * surface dismisses to the hover pill. Empty space in the body never
-     * triggers this.
-     */
     function surfaceBack() {
         const nav = pill.rowNavSurface();
         if (nav && nav.backSurface && nav.backSurface.length > 0) {
@@ -1008,122 +631,65 @@ Item {
         pill.requestClose();
     }
 
-    /**
-     * Slide the open wallpaper strip's focus by `dir` thumbs; +1 is right (older)
-     * and -1 is left (newer). No-op unless the wallpaper surface is open.
-     */
     function wallpaperMove(dir) {
         pill.surfaceCall("wallpaper", "move", dir);
     }
 
-    /**
-     * Slide the open file tray's strip by `dir` tiles; the shell's arrow keys
-     * land here, as they do for the wallpaper strip. No-op unless the tray is
-     * open.
-     */
     function fileTrayMove(dir) {
         pill.surfaceCall("filetray", "move", dir);
     }
 
-    /** Open the file tray's focused entry; Enter lands here. */
     function fileTrayActivate() {
         pill.surfaceCall("filetray", "activate");
     }
 
-    /**
-     * Apply the wallpaper strip's focused thumb through wallpaper.sh. The
-     * surface stays open so the pick can be iterated. No-op unless the
-     * wallpaper surface is open.
-     */
     function wallpaperActivate() {
         pill.surfaceCall("wallpaper", "activate");
     }
 
     readonly property bool wallpaperSearching: pill.wallpaperOpen && ldWall.item !== null && ldWall.item.searching
 
-    /** True while the strip is browsing wallhaven; bare keys go into its search. */
     readonly property bool wallpaperWh: pill.wallpaperOpen && ldWall.item !== null && ldWall.item.whSource
 
-    /** True while the wallhaven search field holds keyboard focus, so keys type straight into it. */
     readonly property bool wallpaperWhTyping: pill.wallpaperOpen && ldWall.item !== null && ldWall.item.whTyping
 
-    /**
-     * Route a printable keystroke into the wallhaven search field, mirroring
-     * the local name filter: focus the field and insert the character. No-op
-     * unless the wallpaper surface is open and browsing wallhaven.
-     */
     function wallpaperWhType(ch) {
         pill.surfaceCall("wallpaper", "whTypeChar", ch);
     }
 
-    /**
-     * Route a Backspace into the wallhaven field the same way, so a search can
-     * be re-edited right after Enter applied a wallpaper. No-op unless the
-     * wallpaper surface is open and browsing wallhaven.
-     */
     function wallpaperWhBackspace() {
         pill.surfaceCall("wallpaper", "whBackspace");
     }
 
-    /**
-     * Route the first printable keystroke over the open wallpaper strip into
-     * the name filter seeded with that character. No-op unless the wallpaper
-     * surface is open and not browsing wallhaven.
-     */
     function wallpaperType(ch) {
         pill.surfaceCall("wallpaper", "startSearch", ch);
     }
 
     readonly property bool wallpaperMenuOpen: pill.wallpaperOpen && ldWall.item !== null && ldWall.item.menuOpen
 
-    /**
-     * Move the open wallpaper dropdown's cursor by `dir` rows. No-op unless a
-     * dropdown (filter or fit) is open.
-     */
     function wallpaperMenuMove(dir) {
         if (pill.wallpaperMenuOpen)
             ldWall.item.menuMove(dir);
     }
 
-    /**
-     * Pick the open wallpaper dropdown's currently keyed row. No-op unless a
-     * dropdown is open.
-     */
     function wallpaperMenuPick() {
         if (pill.wallpaperMenuOpen)
             ldWall.item.menuPick();
     }
 
-    /**
-     * Close any open wallpaper dropdown without picking, so Escape backs out
-     * of just the menu rather than the whole strip.
-     */
     function wallpaperMenuClose() {
         if (pill.wallpaperMenuOpen)
             ldWall.item.menuClose();
     }
 
-    /**
-     * Slide the open power surface's keyboard focus by `dir` tiles; +1 is right
-     * and -1 is left. No-op unless the power surface is open.
-     */
     function powerMove(dir) {
         pill.surfaceCall("power", "move", dir);
     }
 
-    /**
-     * Enter pressed on the open power surface's focused tile: fires a safe tile
-     * at once, latches a destructive tile's heat hold. Returns true when a tile
-     * consumed the key. No-op (false) unless the power surface is open.
-     */
     function powerPress() {
         return pill.surfaceCall("power", "pressFocused");
     }
 
-    /**
-     * Enter released on the open power surface: drains an unfinished destructive
-     * hold so a key let go before the fill completes never confirms.
-     */
     function powerRelease() {
         pill.surfaceCall("power", "releaseFocused");
     }
@@ -1157,14 +723,6 @@ Item {
         precision: Flags.clockSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 
-    /**
-     * Re-sync the clock when the machine wakes from sleep or lid close.
-     * SystemClock's internal timer is monotonic, so it does not advance while
-     * suspended and the displayed time stays frozen at the pre-sleep minute
-     * until that timer drains. systemd-logind broadcasts PrepareForSleep(true)
-     * before suspending and PrepareForSleep(false) on wake; on the wake signal
-     * we re-enable the clock to force it to re-read the wall clock immediately.
-     */
     Process {
         id: sleepWatcher
         running: true
@@ -1183,18 +741,8 @@ Item {
 
     property real morphRadius: (mode === "rest" || mode === "hover" || mode === "game") ? restCorner : openCorner
 
-    /**
-     * Target geometry for the non-surface morph modes. Surface sizes come from
-     * the `surfaces` descriptor; these are the pill's own modes that have no
-     * surface item. Thunks so the properties they read register as live deps of
-     * targetSize. osd uses its own content-driven size — the workspace flash
-     * fits its dot row (so it stays short even on the wide strip notch) while
-     * volume/brightness/record keep their fixed widths. The toast keeps its
-     * fixed width and sizes its height to the notification.
-     */
     readonly property var modeSize: ({
         toast: () => Qt.size(toastW, toastLoader.item ? toastLoader.item.implicitHeight + 24 * s : restH),
-        /** The waybar drawer hangs outside the pill, so the bar itself never grows. */
         hover: () => pill.waybar
             ? Qt.size(pill.barWidth, restH)
             : Qt.size(hoverW, hoverH),
@@ -1204,9 +752,6 @@ Item {
         game:        () => Qt.size(gameW, gameH)
     })
 
-    /**
-     * The pill's resting size for the current display mode.
-     */
     readonly property real barWidth: Math.max(restW, barWindow ? barWindow.width : 0)
     readonly property size restSize: waybar
         ? Qt.size(barWidth, restH)
@@ -1215,7 +760,6 @@ Item {
             : Qt.size(Math.max(restW, restRow.implicitWidth + 36 * s), restH))
 
     readonly property size targetSize: {
-        /* Waybar never morphs for a surface or a toast: the bar stays at rest and they hang below it. */
         if (pill.waybar && (pill.surfaceOpen && surfaces[mode] || pill.mode === "toast"))
             return restSize;
         const sf = surfaces[mode];
@@ -1232,33 +776,15 @@ Item {
     width: targetW
     height: targetH
 
-    /**
-     * How settled the pill is into its target geometry: 0 while the morph is far
-     * away, 1 once it arrives. Content opacities key off this, not their own
-     * timers, so a surface fades in as the pill reaches full size, never over a
-     * half-grown pill.
-     */
     readonly property real morphCloseness: {
         const d = Math.max(Math.abs(width - targetW), Math.abs(height - targetH));
         return 1 - Math.min(1, d / (110 * s));
     }
 
-    /**
-     * Gate the soul bead until the hover morph has arrived and its icons exist.
-     * Fire it earlier and the bead aims at anchors that aren't laid out yet.
-     * Latched so small width changes inside hover (workspace dot growing, tray
-     * icons appearing) don't flicker the bead off.
-     */
     property bool hoverSoulGate: false
     readonly property bool hoverArrived: mode === "hover" && morphCloseness > 0.55
     onHoverArrivedChanged: if (hoverArrived) hoverSoulGate = true
 
-    /**
-     * Rest and hover sit a few dozen pixels apart, so the 420ms morph is nearly
-     * all settle tail on that hop and reads sluggish. Both endpoints in the
-     * rest/hover pair get the shorter glide; every real surface morph keeps the
-     * full duration.
-     */
     property string lastMode: "rest"
     property bool hoverHop: false
 
@@ -1288,12 +814,6 @@ Item {
     Behavior on height { NumberAnimation { id: morphAnimH; duration: pill.hoverHop ? Motion.pillGlide : Motion.pillMorph; easing.type: Motion.pillEase; easing.bezierCurve: Motion.morphCurve } }
     Behavior on morphRadius { NumberAnimation { id: morphAnimR; duration: pill.hoverHop ? Motion.pillGlide : Motion.pillMorph; easing.type: Motion.pillEase; easing.bezierCurve: Motion.morphCurve } }
 
-    /**
-     * True while any morph axis animates. The body's effect layer (live drop
-     * shadow) re-renders its offscreen buffer at every size step, on every
-     * monitor, so it is the top per-frame cost of a morph; dropping the shadow
-     * mid-flight and restoring it on settle keeps the morph cheap (issue #20).
-     */
     readonly property bool morphing: morphAnimW.running || morphAnimH.running || morphAnimR.running
 
     LiquidGlass {
@@ -1353,16 +873,6 @@ Item {
         }
     }
 
-    /**
-     * The waybar face's slab: a flat bar fill, not the glass pill. It honours
-     * the same Transparency-mode switch the glass does — opaque while
-     * transparency is off, translucent (scaled by the pill-opacity setting)
-     * while it is on — so a waybar bar never stays see-through against the
-     * setting, and never turns glassy when the user asked for a flat bar.
-     *
-     * Only the flat/pills styles use it: "capsule" and "islands" draw their own
-     * detached panels in `waybarFace`, and "minimal" has no chrome at all.
-     */
     Rectangle {
         id: waybarBg
         visible: pill.waybar && pill.mode !== "game"
@@ -1372,31 +882,15 @@ Item {
         color: pill.waybarPanel
     }
 
-    /**
-     * The flagship slab: translucent regular glass — a palette-tinted slab
-     * over the transparent window, the exact legacy flat gradient (scaled by
-     * the user's own translucency) when glass is off. Hover lifts sheen, an
-     * open surface adds a touch more accent to the fill.
-     */
     LiquidGlass {
         id: body
         anchors.fill: parent
 
-        /**
-         * The waybar display paints its own flat slab (waybarFace) and detached
-         * surface cards, so the glass pill is always faded out there.
-         */
         readonly property bool waybarFlat: pill.waybar
         opacity: waybarFlat ? 0 : 1
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: Motion.pillFast } }
 
-        /**
-         * Corner flatness rides the morph curve so docking into the game bar
-         * squares the corners as one continuous shape change instead of a snap.
-         * The strip docks flush to the screen edge, so its top corners square
-         * off against the edge while the bottom corners stay rounded.
-         */
         property real gameFlat: pill.mode === "game" ? 1 : 0
         Behavior on gameFlat { NumberAnimation { duration: Motion.pillMorph; easing.type: Motion.pillEase; easing.bezierCurve: Motion.morphCurve } }
         property real topFlat: (pill.mode === "game" || pill.stripBar || pill.waybar) ? 1 : 0
@@ -1417,12 +911,6 @@ Item {
         pressed: pill.dragActive
         active: pill.surfaceOpen
 
-        /**
-         * The live drop shadow keeps an offscreen render of the whole body on
-         * every monitor. Drag it off entirely while the pill is auto-hidden
-         * off-screen (nobody sees the shadow there) — the layer's FBO and the
-         * per-frame update only exist while the pill is actually visible.
-         */
         layer.enabled: !pill.morphing && !pill.hidden && !body.waybarFlat
         layer.effect: MultiEffect {
             shadowEnabled: true
@@ -1432,23 +920,12 @@ Item {
         }
     }
 
-    /**
-     * Rest anchor for Ame: the 時 kanji centre. The idle outline condenses into
-     * the bead here before it moves.
-     */
     readonly property point wakePoint: {
         void pill.width;
         void pill.height;
         return restKanji.mapToItem(pill, restKanji.width / 2, restKanji.height / 2);
     }
 
-    /**
-     * Bead target while hovered. soulTarget is a sticky key written by the hover
-     * sources: the bead parks on the last focused dot or icon and glides to the
-     * next, so crossing a gap between targets doesn't snap it back to the active
-     * workspace. Pill geometry is voided so the anchor follows the hover morph,
-     * the point stays live.
-     */
     readonly property point soulPoint: {
         void pill.width;
         void pill.height;
@@ -1492,19 +969,12 @@ Item {
         return ws.mapToItem(pill, ws.activeDotPoint.x, ws.activeDotPoint.y + drop);
     }
 
-    /**
-     * Which open surface owns Ame's anchor. Each surface exports its own
-     * `ameForm`/`amePoint`; the pill picks the open surface's `ame` from the
-     * descriptor and maps it. Null = nothing open (or a surface with no anchor,
-     * e.g. wallpaper), so Ame falls back to the pill's own hover/wake anchor.
-     */
     readonly property var ameSurface: (surfaceOpen && surfaces[surface] !== undefined)
         ? surfaces[surface].ame() : null
 
     Ame {
         id: ame
         anchors.fill: parent
-        /** The flat waybar has no room for the flame; its surfaces carry their own cues. */
         visible: !pill.waybar
         s: pill.s
         heat: (pill.powerOpen && ldPower.item) ? ldPower.item.holdProgress : 0
@@ -1518,14 +988,6 @@ Item {
             : (pill.mode === "hover" ? pill.soulPoint : pill.wakePoint)
     }
 
-    /**
-     * Extra input width past the pill's right edge while the media bud sticks
-     * out there, so the window mask covers the bud's outer half. pill.hovered is
-     * fed by a window-level HoverHandler in shell.qml: pointer events only exist
-     * inside the input mask, so "window hovered" means "pointer over the pill (or
-     * bud)". That sidesteps the per-item hover flicker the child MouseAreas and
-     * the centred width morph would otherwise cause.
-     */
     readonly property real inputPadRight: bud.shown ? bud.budR + 2 * s : 0
 
     onHoveredChanged: {
@@ -1534,19 +996,12 @@ Item {
                 && !pill.surfaceOpen && !pill.dragActive && !pill.waybar
                 && !quickChoosing && !quickCounting
                 && bootSettled && !toastActive) {
-                /* expandTo "media" with auto-hide off: a hover grows the pill
-                 * into the player itself instead of the icon face. Auto-hide
-                 * still reveals the normal pill; a click opens the player
-                 * (TapHandler below). Game mode never hands the bar to the
-                 * player, or the exit chip would be buried under it. */
                 pill.requestSurface("media");
             } else if (Flags.autoHide && !revealSession && !expanded && !surfaceOpen
                 && !quickChoosing && !quickCounting) {
                 revealSession = true;
                 revealTimer.stop();
             } else if (bootSettled && !revealSession && !toastActive && !pill.waybar) {
-                /* A toast owns the pill; hovering it must not latch an expansion
-                 * underneath, or the pill stays open once the toast is dismissed. */
                 hoverLatch = true;
                 graceTimer.stop();
             }
@@ -1570,11 +1025,6 @@ Item {
         }
     }
 
-    /**
-     * Ends a reveal session once the pointer has left the reveal strip and the
-     * collapsed pill (and nothing else holds the pill open). The interval is a
-     * grace window so the strip -> pill handoff never drops the session mid-move.
-     */
     Timer {
         id: revealTimer
         interval: 350
@@ -1585,7 +1035,6 @@ Item {
     }
 
     TapHandler {
-        /** With auto-hide off the waybar's chevron is the expand control, so an empty-bar tap must not pin the drawer. */
         enabled: !pill.surfaceOpen && pill.mode !== "game" && (!pill.waybar || Flags.autoHide)
         gesturePolicy: TapHandler.WithinBounds
         onTapped: {
@@ -1595,7 +1044,6 @@ Item {
                 return;
             }
             if (pill.waybar) {
-                /* The bar's own tap opens the right-edge drawer, not a media morph. */
                 pill.hoverLatch = true;
                 pill.expandLatch = true;
                 return;
@@ -1610,31 +1058,12 @@ Item {
         }
     }
 
-    /**
-     * The bar's right-click walk, as surface names: the two fixed stops after
-     * the resting pill — the media surface and the timer — then whatever the
-     * user put in stops 4 and 5, blanks dropped and repeats ignored
-     * (lib/cycle.js). Stop 1, the collapsed pill, is the wrap-around close
-     * rather than a name here. With both slots Off it is ["media", "timer"].
-     */
     readonly property var cycleSurfaces: Cycle.surfaces([Flags.cycleSlot4, Flags.cycleSlot5])
 
-    /**
-     * The walk's next stop, or "" for the resting pill. The step is read from
-     * the surface that is actually open rather than a stored index, so a stop
-     * reached any other way (a chip, a keybind) continues from where the user's
-     * eyes are and nothing can drift out of sync.
-     */
     function cycleNext() {
         return Cycle.next(pill.cycleSurfaces, pill.surface);
     }
 
-    /**
-     * Right-click walks the bar: the collapsed pill pops the media surface,
-     * then the timer, then each configured stop, wrapping back to the clock. It
-     * stays out of every surface that is not part of the walk — those keep
-     * their own clicks and the modal backdrop.
-     */
     TapHandler {
         acceptedButtons: Qt.RightButton
         enabled: (!pill.surfaceOpen || pill.cycleSurfaces.indexOf(pill.surface) >= 0) && pill.mode !== "game"
@@ -1659,12 +1088,6 @@ Item {
         return decodeURIComponent(s);
     }
 
-    /**
-     * Installable types the drag face owns: packages, AppImages, fonts, and the
-     * archives app-install.sh unpacks. Every other file a drag carries is a
-     * tray file, so images and documents keep by reference instead of falling
-     * through to the old "can't install this" flash.
-     */
     readonly property var installExt: /\.(appimage|deb|rpm|flatpakref|zip|tgz|txz|tbz2|ttf|otf)$|\.(pkg\.)?tar\.(gz|xz|bz2|zst)$/i
 
     function droppablePaths(urls) {
@@ -1675,23 +1098,14 @@ Item {
         return out;
     }
 
-    /**
-     * Everything the installer does not claim belongs in the file tray, so a
-     * drop needs no type menu: package-ish files install, the rest are kept.
-     */
     function trayPaths(urls) {
         var out = [];
         for (var i = 0; i < urls.length; i++) {
             var u = String(urls[i]);
-            /* A browser drag is a remote reference: keep it as-is, no stat and
-             * no decode (that would turn %23 into a fragment). */
             if (FileTray.isRemote(u)) {
                 out.push(u);
                 continue;
             }
-            /* A trailing slash is a directory URL from the file manager. The
-             * real `-f` check is in FileTray.addDropped; this just keeps the
-             * tray from morphing open for an obviously-folder drag. */
             if (pill.installExt.test(u) || u.charAt(u.length - 1) === "/"
                 || (u.indexOf("file://") !== 0 && u.charAt(0) !== "/"))
                 continue;
@@ -1730,12 +1144,6 @@ Item {
         installProc.running = true;
     }
 
-    /**
-     * Streams installer stdout instead of collecting it: slow backends (flatpak
-     * runtime pulls, pacman) narrate their steps, and the drop face mirrors the
-     * newest line live. The machine-readable result is the one tab-separated
-     * kind-prefixed line, fished out of the stream as it passes.
-     */
     Process {
         id: installProc
         stdout: SplitParser {
@@ -1777,11 +1185,6 @@ Item {
         onTriggered: pill.installSeconds++
     }
 
-    /**
-     * Registers a just-dropped font in this running process; the fontconfig
-     * cache alone only reaches apps started later. Ready -> the font picker's
-     * family list refreshes and the new face shows up without a restart.
-     */
     FontLoader {
         id: droppedFont
         onStatusChanged: if (status === FontLoader.Ready) Theme.refreshFonts()
@@ -1807,17 +1210,6 @@ Item {
         }
     }
 
-    /**
-     * Shared drop lifecycle. Entered during a drag (either over the pill itself
-     * or over the auto-hide reveal strip in shell.qml), dropped at release.
-     * Extracted so the hidden pill's reveal strip can hand drops straight into
-     * the same install flow the resting pill uses.
-     *
-     * Tray files morph the file tray open on enter, so a drop needs no manual
-     * surface switch: the tray is already up under the cursor, and the drop
-     * lands there. The strip passes `autoOpen` false because its own DropArea
-     * must survive the drag; the pill is reached by moving down onto it.
-     */
     function dropEntered(urls, autoOpen) {
         if (pill.trayPaths(urls).length > 0) {
             pill.dragActive = true;
@@ -1845,8 +1237,6 @@ Item {
         var tray = pill.trayPaths(urls);
         if (tray.length > 0) {
             FileTray.addDropped(tray);
-            /* The tray keeps the drop face from ever showing, so clear the drag
-             * state here instead of leaving the pill stuck in "dragOver". */
             pill.dragActive = false;
             pill.dragStage = "";
             pill.dragKeep = false;
@@ -1874,13 +1264,6 @@ Item {
         pill.runNextInstall();
     }
 
-    /**
-     * Drops land on the resting pill, and on any open surface that has no drop
-     * area of its own, so keeping a file needs no surface switch first. The
-     * tray stays a target while it is open so a drag that began before the tray
-     * morphed up can still land on this area (the surface's own DropArea
-     * handles later drags). Everything else flashes the install face.
-     */
     DropArea {
         anchors.fill: parent
         enabled: pill.dragStage !== "installing" && pill.dragStage !== "done"
@@ -1896,11 +1279,6 @@ Item {
         }
     }
 
-    /**
-     * Drop-zone face: corner brackets frame a stage glyph and label that walk
-     * from "drop to install" through the spinner to a checkmark. Shares the morph
-     * fade of the other pill faces, so it grows in as the pill reaches its size.
-     */
     Item {
         id: dragOverView
         anchors.fill: parent
@@ -2014,11 +1392,6 @@ Item {
         }
     }
 
-    /**
-     * Game-mode face: the pill docks into a flush top bar carrying only the clock
-     * and, when something plays, the current track. Everything else the desktop
-     * usually shows is deliberately gone.
-     */
     Item {
         id: gameBar
         anchors.fill: parent
@@ -2053,7 +1426,6 @@ Item {
                     asynchronous: true
                     visible: status === Image.Ready
                 }
-                /** No art from the player: the source's own app icon stands in. */
                 Image {
                     anchors.centerIn: parent
                     width: parent.width - 8 * pill.s
@@ -2099,11 +1471,6 @@ Item {
             font.features: ({ "tnum": 1 })
         }
 
-        /**
-         * Volume/brightness/mic feedback stays visible while gaming as a compact
-         * chip on the bar's right, since the full OSD face is parked behind
-         * game mode in the mode ladder. Notifications stay suppressed.
-         */
         Rectangle {
             id: exitChip
             anchors.right: parent.right
@@ -2203,27 +1570,12 @@ Item {
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: pill.mode === "rest" ? Motion.pillFast : Math.round(260 * Motion.mult) } }
 
-        /**
-         * Strip face: one compact pill of media + status hanging from the top
-         * edge. Media art and title lead, then a live cava spark, the red
-         * recording chip, and finally weekday, time, workspace, layout and
-         * battery. Sections fold (visualizer, then media) as the width budget
-         * tightens; the row is centred so the pill hugs the screen top like a
-         * notch. Width is pill.stripFaceW, not the row's implicit width, so the
-         * elided title never inflates the pill.
-         *
-         * The active-workspace number is served by the hover `ws` instance
-         * (Phase 4 dedupe): it is always alive, so the number is current the
-         * moment this mode is shown, and its `enabled: hover.live` only gates
-         * the dot MouseAreas, never its hyprctl watcher.
-         */
         Row {
             id: stripFace
             visible: pill.specialView === "" && pill.stripBar
             anchors.centerIn: parent
             spacing: pill.stripGap
 
-            /** Recording duration in seconds; reset on each start. */
             property int recSecs: 0
             readonly property string recTime: {
                 const m = Math.floor(recSecs / 60);
@@ -2259,7 +1611,6 @@ Item {
                     asynchronous: true
                     visible: status === Image.Ready
                 }
-                /** No art from the player: the source's own app icon stands in. */
                 Image {
                     id: stripArtIcon
                     anchors.centerIn: parent
@@ -2385,25 +1736,11 @@ Item {
             }
         }
 
-        /**
-         * Waybar face: the resting row of the "waybar" display. It is a flat,
-         * edge-to-edge bar — a near-opaque slab with plain text modules and no
-         * rounded pill chrome — mirroring the layout of the user's own waybar
-         * config: workspace numbers, cpu/memory/temperature on the left, the
-         * clock centred, and volume, battery, idle-inhibitor, network,
-         * bluetooth and notifications on the right.
-         *
-         * The module row is the whole bar. Expanding (the chevron, or a tap on
-         * empty bar with auto-hide on) leaves this row in place and opens the
-         * detached right-edge drawer (`waybarDrawer`), which carries the extra
-         * surfaces without growing or replacing the bar.
-         */
         Item {
             id: waybarFace
             visible: pill.specialView === "" && pill.waybar
             anchors.fill: parent
 
-            /** The bar stays interactive while any waybar popup is open, like a real waybar. */
             readonly property bool live: pill.waybar ? pill.mode !== "game"
                 : (pill.mode === "rest" || pill.mode === "hover")
             readonly property bool open: pill.mode === "hover"
@@ -2412,18 +1749,11 @@ Item {
             readonly property int vol: sink && sink.audio
                 ? Math.round(Math.max(0, Math.min(1, sink.audio.volume)) * 100) : 0
 
-            /** Compress a workspace id to a waybar-style label: "5", or "WO" for specials. */
             function wsLabel(name) {
                 const t = String(name);
                 return t.indexOf("special:") === 0 ? t.slice(8, 10).toUpperCase() : t;
             }
 
-            /**
-             * Kanji numeral for a workspace id, used by the "rail" chrome. The
-             * formal set (壱弐参…) is deliberate: 一二三 read as bare dashes at
-             * bar size, while these keep their shape. Handles 1..99; special
-             * workspaces collapse to 特 (special).
-             */
             function wsKanji(name) {
                 const t = String(name);
                 if (t.indexOf("special:") === 0)
@@ -2439,17 +1769,12 @@ Item {
                 return (tens === 1 ? "拾" : d[tens] + "拾") + (ones ? d[ones] : "");
             }
 
-            /** Fixed-height top band: the modules sit in a single row, like the bar. */
             Item {
                 id: barBand
                 anchors.top: parent.top
                 width: parent.width
                 height: pill.restH
 
-                /**
-                 * "islands" chrome: the three groups float as separate rounded
-                 * slabs. Drawn before the rows below so they paint behind them.
-                 */
                 Rectangle {
                     visible: pill.waybarIslands
                     anchors.verticalCenter: parent.verticalCenter
@@ -2488,12 +1813,6 @@ Item {
                     border.color: Theme.hairSoft
                 }
 
-                /**
-                 * "rail" chrome: two separate notches (§ SeamlessBar), each
-                 * flush to the top edge and its own screen edge, their inner
-                 * ends swooshing up into the top. No connector between them —
-                 * the clock floats in the open centre as a pill island.
-                 */
                 SeamlessBar {
                     visible: pill.waybarRail
                     anchors.fill: parent
@@ -2504,7 +1823,6 @@ Item {
                     color: pill.waybarPanel
                 }
 
-                /** The clock island: a floating pill in the centre gap. */
                 Rectangle {
                     id: clockPlate
                     visible: pill.waybarRail
@@ -2517,11 +1835,6 @@ Item {
                     color: pill.waybarPanel
                 }
 
-                /**
-                 * "capsule" chrome: a centred, content-hugging floating island
-                 * detached from the screen edge — the short-bar look of the
-                 * HANCORE themes, not a stretched full-width capsule.
-                 */
                 Rectangle {
                     id: capsulePanel
                     visible: pill.waybarCapsule
@@ -2546,7 +1859,6 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: (pill.waybarCapsule ? 16 : 13) * pill.s
 
-                    /** Workspace numbers with the active one brightened, waybar's left module. */
                     Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: wsRow.implicitWidth
@@ -2612,7 +1924,6 @@ Item {
                         }
                     }
 
-                    /** Load cluster: cpu / memory / temperature, the waybar's left modules. */
                     Item {
                         id: loadModule
                         anchors.verticalCenter: parent.verticalCenter
@@ -2666,7 +1977,6 @@ Item {
                     }
                 }
 
-                /** Centre module: the clock. */
                 Item {
                     id: clockItem
                     anchors.horizontalCenter: pill.waybarCapsule
@@ -2705,7 +2015,6 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: (pill.waybarCapsule ? 16 : 13) * pill.s
 
-                    /** Volume: click opens the sound surface, right-click mutes, wheel steps. */
                     Item {
                         id: audioModule
                         anchors.verticalCenter: parent.verticalCenter
@@ -2761,7 +2070,6 @@ Item {
                         }
                     }
 
-                    /** Battery. */
                     Item {
                         id: battModule
                         anchors.verticalCenter: parent.verticalCenter
@@ -2806,7 +2114,6 @@ Item {
                         }
                     }
 
-                    /** Idle inhibitor: lit while keep-awake holds, click toggles. */
                     Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 15 * pill.s
@@ -2831,7 +2138,6 @@ Item {
                         }
                     }
 
-                    /** Network. */
                     Item {
                         id: wifiModule
                         anchors.verticalCenter: parent.verticalCenter
@@ -2865,7 +2171,6 @@ Item {
                         }
                     }
 
-                    /** Bluetooth. */
                     Item {
                         id: btModule
                         anchors.verticalCenter: parent.verticalCenter
@@ -2900,7 +2205,6 @@ Item {
                         }
                     }
 
-                    /** Notifications, with the unread pip. */
                     Item {
                         id: inboxModule
                         anchors.verticalCenter: parent.verticalCenter
@@ -2944,7 +2248,6 @@ Item {
                         }
                     }
 
-                    /** Media player: opens the player when something is playing. */
                     Item {
                         id: mediaModule
                         anchors.verticalCenter: parent.verticalCenter
@@ -2970,7 +2273,6 @@ Item {
                         }
                     }
 
-                    /** Expand toggle: opens/closes the drawer below the bar. */
                     Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 16 * pill.s
@@ -2992,8 +2294,6 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 if (pill.surfaceOpen) {
-                                    /* A card opened from the drawer replaces it, so
-                                       the chevron must dismiss that card too. */
                                     pill.closeWaybarDrawer();
                                     pill.requestClose();
                                 } else if (waybarFace.open) {
@@ -3024,21 +2324,12 @@ Item {
             spacing: 9 * pill.s
             Item {
                 id: restKanji
-                /**
-                 * This slot is shared by the 時 glyph, the clock icon and the
-                 * music waveform — exactly one is drawn at a time. When none of
-                 * them is (glyphs off, clockIcon off, visualiser idle) the item
-                 * is hidden outright, so the Row drops it *and* its spacing.
-                 * Only zeroing the width would leave the Row's 9px gap behind
-                 * and leave the time sitting a few pixels right of centre.
-                 */
                 readonly property bool slotUsed: barsOn || (Flags.showGlyphs ? true : Flags.clockIcon)
                 visible: pill.specialView === "" && Flags.mainDisplay === "minimal" && slotUsed
                 anchors.verticalCenter: parent.verticalCenter
                 width: kanjiFill.implicitWidth
                 height: kanjiFill.implicitHeight
 
-                /** Audio leaving the speakers flips the clock glyph over to the live waveform. */
                 readonly property bool barsOn: Flags.musicViz && Cava.active
 
                 Text {
@@ -3066,9 +2357,6 @@ Item {
 
                 GlyphIcon {
                     anchors.centerIn: parent
-                    // 時 and the clock face are alternatives in this slot: the
-                    // glyph when showGlyphs is on, the icon when it is off and
-                    // clockIcon allows it, neither when both are off.
                     opacity: (!Flags.showGlyphs && Flags.clockIcon && !restKanji.barsOn) ? 1 : 0
                     visible: opacity > 0
                     width: 17 * pill.s
@@ -3084,8 +2372,6 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: kanjiFill.baseline
                     s: pill.s
-                    /** Culled (not just faded) while the waveform is off, so the
-                     *  per-bar easing anims don't keep ticking at 60fps invisibly. */
                     visible: restKanji.barsOn
                     opacity: restKanji.barsOn ? 1 : 0
                     scale: restKanji.barsOn ? 1 : 0.7
@@ -3195,28 +2481,14 @@ Item {
                 font.weight: Font.DemiBold
             }
 
-            /*
-             * Status face: the workspace strip is anchored left, the wifi
-             * strength + battery pair is anchored right, and the clock sits
-             * centred between them with the same gap on both sides, so the
-             * clock never drifts right as the strip grows. The wifi glyph then
-             * takes one small extra nudge toward the clock (wifiNudge).
-             *
-             * The active workspace is a tall bar; occupied ones sit mid-height
-             * and the rest are short.
-             */
             Item {
                 id: statusFace
                 visible: pill.specialView === "" && Flags.mainDisplay === "status"
                 anchors.verticalCenter: parent.verticalCenter
 
-                /** Equal breathing room either side of the clock. */
                 readonly property real gap: 20 * pill.s
-                /** Wi-Fi to battery; the pair reads as one unit, with a little air between them. */
                 readonly property real clusterGap: 10 * pill.s
-                /** Nudges only the wifi glyph toward the clock; the pill and battery stay put. */
                 readonly property real wifiNudge: 4 * pill.s
-                /** Content width plus the two equal clock gaps; no reserved sides. */
                 implicitWidth: statusWss.implicitWidth + 2 * gap + statusTime.implicitWidth + statusPair.implicitWidth
                 implicitHeight: Math.max(16 * pill.s, statusTime.implicitHeight, statusPair.implicitHeight)
                 width: implicitWidth
@@ -3264,7 +2536,6 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 2 * pill.s
 
-                        /** signalStrength is 0..1 (matches WifiGlyph), not 0..100. */
                         readonly property int lit: !pill.wifiOn ? 0
                             : (pill.wifiLevel > 0.66 ? 3 : (pill.wifiLevel > 0.33 ? 2 : (pill.wifiLevel > 0 ? 1 : 0)))
 
@@ -3329,11 +2600,6 @@ Item {
             anchors.centerIn: parent
             spacing: 20 * pill.s
 
-            /**
-             * The OS brand mark leads the expanded bar (see OsMark). It is
-             * mounted here — where the pointer actually lands — and on the
-             * resting strip face, so it never vanishes between the two.
-             */
             OsMark {
                 id: osMark
                 anchors.verticalCenter: parent.verticalCenter
@@ -3602,10 +2868,6 @@ Item {
 
                     GlyphIcon {
                         anchors.fill: parent
-                        //* DND turns the inbox bell into its slashed twin in
-                        //* place, so arming it no longer adds a second icon to
-                        //* the bar; clicking still opens the inbox, which is
-                        //* where the toggle now sits.
                         name: Flags.dnd ? "dnd" : "inbox"
                         color: inboxArea.containsMouse ? Theme.cream
                             : (Flags.dnd ? Theme.vermLit : Theme.iconDim)
@@ -3978,14 +3240,6 @@ Item {
         }
     }
 
-    /**
-     * Waybar drawer: expansion is a detached card hanging from the bar's right
-     * end, not a grown bar. The bar keeps its resting row and height; the card
-     * lives outside the pill's own bounds (the full-screen overlay paints it and
-     * its modal mask covers it), so this reads as a control panel rather than a
-     * second bar. EQ and mixer are deliberately absent: the bar's volume module
-     * and the Sound surface own those.
-     */
     Item {
         id: waybarDrawer
         readonly property bool open: pill.waybarDrawer
@@ -4007,9 +3261,6 @@ Item {
             { name: "power", glyph: "shutdown", label: "Power", on: Flags.pillShowPower }
         ]
 
-        /* Capsule mode floats short of the screen edges, so the drawer hangs off
-           the capsule's own right end (read from the laid-out panel) instead of
-           the screen's; every other style keeps it flush to the right margin. */
         x: pill.waybarCapsule
             ? capsulePanel.mapToItem(pill, capsulePanel.width, 0).x - width
             : pill.width - width - 10 * pill.s
@@ -4033,7 +3284,6 @@ Item {
             border.color: Theme.hairSoft
         }
 
-        /** Swallow presses on the card's dead space so the overlay's outside-click does not close it. */
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.AllButtons
@@ -4047,7 +3297,6 @@ Item {
             anchors.margins: 14 * pill.s
             spacing: 10 * pill.s
 
-            /** Header: time, date, and the drawer's own close control. */
             Item {
                 width: parent.width
                 height: 40 * pill.s
@@ -4112,7 +3361,6 @@ Item {
                 enabled: waybarDrawer.open
             }
 
-            /** Load cluster, the same numbers the bar reads. */
             Item {
                 width: parent.width
                 height: drawerLoad.implicitHeight
@@ -4276,25 +3524,6 @@ Item {
         }
     }
 
-    /**
-     * Morphing surfaces, one tail-unloaded Loader each (see surfaceItem). Eager,
-     * they dominated startup and per-monitor RAM; now a surface is built
-     * synchronously on its first open, kept for one private tiered countdown
-     * after it stops being open, then dropped — so nothing is retained for surfaces
-     * the user never opens, and closed ones don't linger past their own tail. Each
-     * loader fills the host so the PillSurface inside anchors exactly as it did as a
-     * direct child.
-     *
-     * In normal modes the host fills the pill, so the behaviour is unchanged. In
-     * waybar mode the bar stays at rest and the host becomes the detached card
-     * under the module that opened the surface, with its own flat backdrop.
-     *
-     * Waybar has no pill morph to hide a surface handoff, so each loader hides
-     * itself the moment another surface is opening: otherwise the outgoing
-     * surface stays anchored at the incoming card's geometry and cross-fades
-     * over it. The opacity is instant (no Behavior), and a close (surface "")
-     * leaves it, so the whole card can still fade out.
-     */
     Item {
         id: surfaceHost
         x: pill.waybar && pill.waybarPopupName ? pill.waybarPopupX : 0
@@ -4302,18 +3531,11 @@ Item {
         width: pill.waybar && pill.waybarPopupName ? pill.waybarPopupW : pill.width
         height: pill.waybar && pill.waybarPopupName ? pill.waybarPopupH : pill.height
 
-        /**
-         * Waybar's card has no pill morph to ride, so it earns its own entrance:
-         * a fade and a short drop-in. The geometry is latched (see
-         * `waybarPopupName`) so a closing card fades where it stands. Normal
-         * modes stay at rest here and let the pill body morph do the work.
-         */
         opacity: pill.waybar ? (pill.surfaceOpen ? 1 : 0) : 1
         Behavior on opacity { NumberAnimation { duration: Motion.pillStandard; easing.type: Motion.cardEase } }
         transformOrigin: Item.Top
         scale: pill.waybar ? (pill.surfaceOpen ? 1 : 0.97) : 1
         Behavior on scale { NumberAnimation { duration: Motion.pillStandard; easing.type: Motion.cardEase } }
-        /** The drop-in itself: sink from just under the bar. Bounce overshoots, Float eases in-out, Snap lands hard. */
         transform: Translate {
             y: pill.waybar ? (pill.surfaceOpen ? 0 : -10 * pill.s) : 0
             Behavior on y { NumberAnimation { duration: Motion.pillStandard; easing.type: Motion.cardEase } }
@@ -4334,7 +3556,6 @@ Item {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: Mixer {
             s: pill.s
@@ -4349,7 +3570,6 @@ Item {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: SoundSurface {
             s: pill.s
@@ -4364,7 +3584,6 @@ Item {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: Calendar {
             s: pill.s
@@ -4378,7 +3597,6 @@ Item {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: WeatherSurface {
             s: pill.s
@@ -4393,7 +3611,6 @@ Item {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: Launcher {
             s: pill.s
@@ -4408,7 +3625,6 @@ Item {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: Clipboard {
             s: pill.s
@@ -4423,7 +3639,6 @@ Item {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: FileTraySurface {
             s: pill.s
@@ -4438,7 +3653,6 @@ Item {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: Emoji {
             s: pill.s
@@ -4453,7 +3667,6 @@ Item {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: Scratchpad {
             s: pill.s
@@ -4468,7 +3681,6 @@ Item {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: Wallpaper {
             s: pill.s
@@ -4483,7 +3695,6 @@ Item {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: Power {
             s: pill.s
@@ -4498,7 +3709,6 @@ Item {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
 sourceComponent: Media {
             s: pill.s
@@ -4520,7 +3730,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: TimerSurface {
             s: pill.s
@@ -4535,7 +3744,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: Utilities {
             s: pill.s
@@ -4551,7 +3759,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: Link {
             s: pill.s
@@ -4566,7 +3773,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: WifiSurface {
             s: pill.s
@@ -4582,7 +3788,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: BtSurface {
             s: pill.s
@@ -4597,7 +3802,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: BatterySurface {
             s: pill.s
@@ -4612,7 +3816,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: Recorder {
             s: pill.s
@@ -4628,7 +3831,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: SysmonSurface {
             s: pill.s
@@ -4643,7 +3845,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: Appearance {
             s: pill.s * pill.settingsScale
@@ -4659,7 +3860,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: AppearanceSub {
             s: pill.s * pill.settingsScale
@@ -4675,7 +3875,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: DisplaySurface {
             s: pill.s * pill.settingsScale
@@ -4691,7 +3890,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: ModulesSurface {
             s: pill.s * pill.settingsScale
@@ -4707,7 +3905,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: ThemeSurface {
             s: pill.s * pill.settingsScale
@@ -4723,7 +3920,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: AccentSurface {
             s: pill.s * pill.settingsScale
@@ -4739,7 +3935,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: GlassSurface {
             s: pill.s * pill.settingsScale
@@ -4755,7 +3950,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: FontColorSurface {
             s: pill.s * pill.settingsScale
@@ -4771,7 +3965,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: InterfaceSurface {
             s: pill.s * pill.settingsScale
@@ -4787,7 +3980,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: RightClickSurface {
             s: pill.s * pill.settingsScale
@@ -4803,7 +3995,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: FontPicker {
             s: pill.s * pill.settingsScale
@@ -4819,7 +4010,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: SurfaceStyles {
             s: pill.s * pill.settingsScale
@@ -4835,7 +4025,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: Profile {
             s: pill.s * pill.settingsScale
@@ -4851,7 +4040,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: UpdateSurface {
             s: pill.s * pill.settingsScale
@@ -4867,7 +4055,6 @@ sourceComponent: Media {
         parent: surfaceHost
         active: false
         anchors.fill: parent
-        /* Hide the outgoing surface on a waybar handoff (see surfaceHost). */
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: LockSettings {
             s: pill.s * pill.settingsScale
@@ -4878,11 +4065,6 @@ sourceComponent: Media {
         }
     }
 
-    /**
-     * OSD state controller only. The visible OSD now lives in its own
-     * decoupled popup (surfaces/OsdPopup.qml); this instance stays hidden and
-     * just feeds the game-mode volume chip and toast-retire logic.
-     */
     Osd {
         id: osd
         s: pill.s
@@ -4894,16 +4076,10 @@ sourceComponent: Media {
         enabled: false
     }
 
-    /**
-     * Toasts keep the bar at rest in waybar mode and become a centred card below
-     * it, mako/swaync style. Normal modes still fill the morphed pill, exactly as
-     * before.
-     */
     Item {
         id: toastHost
         readonly property bool shown: pill.toastShown
 
-        /** Waybar fades the whole card; normal modes let the loader fade and the pill morph. */
         visible: pill.waybar ? opacity > 0.01 : shown
         opacity: pill.waybar ? (shown ? 1 : 0) : 1
         x: pill.toastX
@@ -4913,7 +4089,6 @@ sourceComponent: Media {
 
         Behavior on opacity { NumberAnimation { duration: Motion.pillStandard; easing.type: Motion.cardEase } }
 
-        /** Follow the bar's own slide when auto-hide pulls it off the top. */
         Behavior on y {
             NumberAnimation {
                 duration: Motion.pillMorph
@@ -4974,14 +4149,6 @@ sourceComponent: Media {
         }
     }
 
-    /**
-     * Standalone quick-record source chooser. Driven by the SUPER+D keybind with
-     * no recorder surface open: it grows the pill on the focused monitor only
-     * (mode "quickChoose") and offers the same Screen and Window / Region picks as
-     * the surface. Screen with one monitor resolves at once; several monitors flip
-     * to the inline sub-choice. A pick fires ScreenRec.prepareScreen / prepareWindow
-     * → targetReady → the central countdown, then closes.
-     */
     Item {
         id: quickChooser
         anchors.fill: parent
@@ -5132,12 +4299,6 @@ sourceComponent: Media {
         }
     }
 
-    /**
-     * Standalone pre-roll countdown toast. Shown at the pill top on the focused
-     * monitor when the central countdown runs and the recorder surface is closed
-     * (mode "quickCount"): a big flame-glow numeral over a small "GET READY" label.
-     * Tapping cancels. The surface's own in-bar countdown covers the surface case.
-     */
     Item {
         id: quickCount
         anchors.fill: parent

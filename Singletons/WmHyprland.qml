@@ -5,12 +5,6 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 
-/**
- * Hyprland provider. Wraps the hyprctl snapshots and Hyprland models the shell
- * already used, normalized to the interface Wm.qml exposes. Kept alive only
- * when a Hyprland session is present; the generic provider carries every other
- * compositor.
- */
 Singleton {
     id: root
 
@@ -32,9 +26,6 @@ Singleton {
         lock: ["hyprlock", "quickshell"]
     })
 
-    /** Raw hyprctl snapshots. The pill has always read these rather than the
-     *  Quickshell models, which stay empty until the first switch and left the
-     *  workspace dots blank on a fresh launch. */
     property var snapMons: []
     property var snapWss: []
     property int bootTries: 0
@@ -126,16 +117,8 @@ Singleton {
         return false;
     }
 
-    /** Workspace list per output, invalidated only when the set or order
-     *  changes. Active state is queried separately so a focus change does not
-     *  recreate the strip's delegates or restart its width animation. */
     property var wsCache: ({})
 
-    /**
-     * Workspace slots for one output: the workspace rules assigned to it plus
-     * every live workspace it owns. Rules make a split setup (1-5 / 6-10) show
-     * all its dots before the workspaces have been visited.
-     */
     function workspacesFor(output) {
         if (!root.available)
             return [];
@@ -192,8 +175,6 @@ Singleton {
             return;
         if (addr.indexOf("0x") !== 0)
             addr = "0x" + addr;
-        // Hyprland's focuswindow warps the cursor; toggling no_warps around
-        // this one dispatch keeps a dock click from teleporting the pointer.
         Quickshell.execDetached(["sh", "-c",
             "hyprctl eval 'hl.config({ cursor = { no_warps = true } })' >/dev/null 2>&1; " +
             "hyprctl dispatch 'hl.dsp.focus({ window = \"address:" + addr + "\" })' >/dev/null 2>&1; " +

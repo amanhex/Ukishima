@@ -4,13 +4,6 @@ import QtQuick
 import "../Singletons"
 import "../components"
 
-/**
- * 枠 SURFACE STYLES: the per-surface variant pickers, reached from the
- * APPEARANCE page. Each row picks the visual style of one surface — the resting
- * pill face, the media player, the mixer, the system monitor, the scratchpad and
- * the session lock — and writes it straight to `Flags`. Folds back to APPEARANCE
- * on the back chevron or an empty click.
- */
 SettingsSurface {
     id: root
 
@@ -18,11 +11,6 @@ SettingsSurface {
 
     rows: root.visibleRows
 
-    /**
-     * Every row, including the waybar-only one. The visible list below drops the
-     * rows that are off screen so the keyboard cursor never lands on a hidden
-     * row — SettingsRows.kbMove walks `rows` without a visibility test.
-     */
     readonly property var allRows: [
         { item: pillRow, kind: "seg", vals: ["minimal", "classic", "system", "status", "strip", "waybar"], get: function () { return Flags.mainDisplay; }, set: function (v) { Flags.mainDisplay = v; } },
         { item: waybarStyleRow, kind: "seg", vals: ["flat", "rail", "islands", "capsule", "minimal"], get: function () { return Flags.styleWaybar || "flat"; }, set: function (v) { Flags.styleWaybar = v; } },
@@ -33,7 +21,6 @@ SettingsSurface {
         { item: lockStyleRow, kind: "seg", vals: ["default", "relay", "folio", "editorial", "phase", "spine", "reactive"], get: function () { return Flags.styleLock; }, set: function (v) { Flags.styleLock = v; } }
     ]
 
-    /** `allRows` minus rows that are not on screen. `void` keeps the dep live. */
     readonly property var visibleRows: {
         void Flags.mainDisplay;
         const out = [];

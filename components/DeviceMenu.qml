@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Effects
 import "../Singletons"
 
-/** Audio device dropdown for the app router; the host anchors it and closes it on `pick`. */
 Item {
     id: menu
 
@@ -23,7 +22,6 @@ Item {
     width: 300 * s
     height: panel.height
 
-    /** The halo lives on a textless backing rect; a layer over the labels would rasterise and soften them. */
     Rectangle {
         anchors.fill: panel
         visible: menu.open

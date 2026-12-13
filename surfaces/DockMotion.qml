@@ -4,10 +4,6 @@ import QtQuick
 import "../Singletons"
 import "../components"
 
-/**
- * 動 DOCK MOTION: animation feel — standard, snap, float, bounce.
- * Reached from DOCK SETTINGS and folds back on the back chevron.
- */
 DockPanel {
     id: root
 

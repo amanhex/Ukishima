@@ -3,40 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-/**
- * Wallpaper bridge: keeps a warm in-memory snapshot of the wallpaper folder so
- * the wallpaper strip opens instantly without shelling out on demand. A
- * refresh first runs the thumbnail script (generating missing 512px previews
- * and pruning ones whose source is gone), then re-lists the directory
- * newest-first and finally re-reads the state file wallpaper.sh maintains, so
- * `current` always names the wallpaper on screen. Thumbnails land before the
- * list so strip delegates never bind to a not-yet-existing file; a refresh
- * arriving while the pipeline runs sets `pending` and replays once the state
- * lands. Applying routes through wallpaper.sh so the picker shares the exact
- * transition, palette and state path with the random keybind.
- *
- * The folder resolves through one chain, first hit wins: an explicit
- * `wallpaperDir` in flags.json, then the dir wallpaper.sh resolved and wrote
- * to the `ukishima/wallpaper-dir` state file on its last run, then
- * ~/Pictures/Wallpapers for a first boot before wallpaper.sh init has run.
- *
- * The pipeline is triggered by the wallpaper strip's refresh button, an
- * explicit folder change, or the strip's own warm-up on open: an empty
- * snapshot refreshes fully, otherwise a single `[ -s ]` probe on the newest
- * entry's thumb decides whether any previews are missing and only then
- * rebuilds. A warm snapshot (list + thumbs intact) costs one ~10ms stat on
- * open instead of a full rebuild on every visit.
- *
- * Thumbs live in per-folder subdirectories of the `ukishima/wp-thumbs` cache,
- * each keyed by the md5 of its wallpaper folder's path. Files sharing a basename
- * across folders therefore never clobber each other, and switching folders
- * can't surface a stale thumb from the previous one; each folder's cache is
- * pruned and regenerated independently.
- *
- * Entries are plain objects: { path, name, mtime, thumb } where path is the
- * absolute source file, mtime its modification time in epoch seconds and
- * thumb the absolute path of the cached preview png.
- */
 Singleton {
     id: root
 
@@ -46,25 +12,10 @@ Singleton {
 
     property bool pending: false
 
-    /**
-     * True while a refresh pipeline is in flight (thumbs → listing → state).
-     * The wallpaper strip's refresh control spins while it is set, then snaps
-     * back once the state read lands and `refreshDone` fires.
-     */
     property bool refreshing: false
 
-    /**
-     * Fired once a full refresh pipeline has landed: thumbnails regenerated and
-     * pruned, the listing re-read and `current` re-read from the state file.
-     * Subscribers (the wallpaper strip) use it to re-centre on the wallpaper on
-     * screen, which may have changed while they were closed.
-     */
     signal refreshDone()
 
-    /**
-     * Synchronize current wallpaper from state file. Safe to call repeatedly;
-     * will not start duplicate state reads if one is already in progress.
-     */
     function syncCurrent() {
         if (!stateProc.running) {
             stateProc.running = true;
@@ -97,12 +48,6 @@ Singleton {
             return;
         }
         refreshing = true;
-        /**
-         * Re-resolve the folder first when autodetect is in play: it only runs
-         * inside wallpaper.sh, so a shell restart used to leave the strip on
-         * the stale state file. An explicit folder skips that hop entirely and
-         * swaps straight away.
-         */
         if (Flags.wallpaperDir.length > 0) {
             thumbProc.running = true;
             return;
@@ -111,20 +56,6 @@ Singleton {
         resolveProc.running = true;
     }
 
-    /**
-     * Strip-opening warm-up. On a fresh shell the snapshot is empty and the
-     * refresh button was the only way to fill it, so the first open showed
-     * nothing until a manual refresh. Opening the strip now runs the pipeline
-     * on its own just when it is actually needed: an empty snapshot refreshes
-     * fully, otherwise one cheap `[ -s ]` probe on the newest entry's thumb
-     * decides whether any previews are missing (e.g. the cache was cleared)
-     * and only then rebuilds. A warm snapshot costs a single ~10ms stat.
-     *
-     * `warmRequested` latches the request so a rapid double activation (surface
-     * rewiring during the open morph) cannot stack a second pipeline on the
-     * first; it only clears once the listing actually lands or the probe finds
-     * the previews intact.
-     */
     property bool warmRequested: false
 
     function warm() {
@@ -160,12 +91,6 @@ Singleton {
         onExited: thumbProc.running = true
     }
 
-    /**
-     * wallpaper.sh blocks through the whole transition (awww wave, matugen,
-     * reload), easily 1-2s; a pick landing in that window used to be silently
-     * swallowed. Now the newest request is queued and replayed once the
-     * running transition exits, so rapid iteration converges on the last pick.
-     */
     property string queuedApply: ""
     property string queuedOutput: ""
 
@@ -239,18 +164,6 @@ Singleton {
         }
     }
 
-    /**
-     * The strip's current marker reads `current`, but the state file
-     * wallpaper.sh maintains only knows picks applied through the script
-     * itself. A wallpaper set by the daemon directly (an `awww restore` at
-     * login, an external `awww img`, another tool) never lands there, leaving
-     * `current` empty. When the state file comes up empty we ask the daemon —
-     * the source of truth for what is on screen — and adopt the first still it
-     * reports, so the strip marker agrees with reality even for external picks.
-     * The probe is bounded and retires early: it stops as soon as a wallpaper
-     * is known or the daemon stays unreachable, so it never idles behind the
-     * shell.
-     */
     property int liveTries: 0
     readonly property int liveTriesMax: 8
 
@@ -303,11 +216,6 @@ Singleton {
 
     Component.onCompleted: root.adoptLive()
 
-    /**
-     * Initial state read: reads the current wallpaper from the state file
-     * at startup. Runs independently of the refresh pipeline (stateProc) so
-     * warm() is not blocked from triggering when the wallpaper surface opens.
-     */
     Process {
         id: initStateProc
         running: true
@@ -361,13 +269,6 @@ Singleton {
         }
     }
 
-    /**
-     * Fit-mode change: wallpaper.sh "fit <mode>" (no transition, no palette
-     * run) re-images the current stills through aww with the new --resize and
-     * respawns videos with matching mpv scaling. Fast enough that rapid clicks
-     * are rare, but the same one-slot latch as apply() keeps the last pick from
-     * being dropped while an earlier one still runs.
-     */
     property string queuedFit: ""
 
     function applyFit(mode) {
@@ -414,7 +315,6 @@ Singleton {
         }
     }
 
-    /** Transition choice is persisted only; wallpaper.sh reads it on the next apply. */
     function applyTransition(mode) {
         if (transitionProc.running) {
             queuedTransition = mode;

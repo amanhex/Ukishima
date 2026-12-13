@@ -4,26 +4,9 @@ import Quickshell
 import Quickshell.Services.Mpris
 import Quickshell.Widgets
 
-/**
- * Lockscreen media card — album art (or the player's app icon), track and
- * live transport, sitting under the clock. Self-contained like
- * LockBattery/LockWifi: the lockscreen
- * runs as a separate process that cannot import Singletons/, components/ or
- * Theme (singletons are per-process), so the transport vectors are baked from
- * components/GlyphIcon.qml's play/pause/next/prev set and colours are white
- * like the rest of the furniture. Keep the path data in sync with GlyphIcon by
- * hand. The card draws only while a titled player exists — its own presence
- * check, the same arrangement as the battery and wifi corners — and every
- * button is a live MPRIS call, dimmed rather than hidden when the player
- * reports it cannot do that (canGoPrevious / canTogglePlaying / canGoNext).
- */
 Rectangle {
     id: root
 
-    //* Card chrome follows the lock design that hosts it. "default" is the
-    //* original glass pill used by the default lock; every design passes its
-    //* own name so the card stops looking like a foreign widget on the new
-    //* layouts. The MPRIS transport and sizing stay identical in every variant.
     property string variant: "default"
     property var host: null
     readonly property bool isSharpCapture: root.host ? (root.host.background === "capture" && root.host.blurMax <= 16) : false
@@ -37,10 +20,6 @@ Rectangle {
     readonly property color artGround: root.styled ? Qt.rgba(0.894, 0.886, 0.863, 0.06) : Qt.rgba(1, 1, 1, 0.10)
     readonly property color hoverGround: root.styled ? Qt.rgba(0.894, 0.886, 0.863, 0.10) : Qt.rgba(1, 1, 1, 0.16)
     readonly property color cardFill: root.styled
-        //* The designs sit on a full-brightness wallpaper, where the old
-        //* 10-12% white wash read as no card at all. A dark translucent panel
-        //* (the same ground Phase uses for its login panel) separates the
-        //* transport from the art without hiding the wallpaper.
         ? Qt.rgba(9 / 255, 9 / 255, 9 / 255, 0.66)
         : Qt.rgba(1, 1, 1, 0.14)
     readonly property int cardRadius: root.styled ? 0 : 19
@@ -58,10 +37,6 @@ Rectangle {
         z: -1
     }
 
-    //* The player to show: one that is playing wins, else the first with a
-    //* title, so an idle titleless player (a stopped browser tab) never
-    //* summons the card. Picked by object like Players.qml does on the pill
-    //* side, so metadata churn re-evaluates the same way.
     readonly property var player: {
         const l = Mpris.players.values;
         var titled = null;
@@ -82,14 +57,8 @@ Rectangle {
     readonly property bool canNext: hasPlayer && player.canGoNext
     readonly property bool canToggle: hasPlayer && player.canTogglePlaying
 
-    // Visibility: show when host allows media AND there's a titled player
     visible: root.host ? (root.host.showMedia && root.hasPlayer) : false
 
-    //* The picture in the art slot: the track's own art when the player
-    //* sends it, else the player's app icon, else nothing and the music
-    //* glyph draws. The same cascade as the pill's media widget, ported
-    //* like everything else here because the lockscreen cannot import
-    //* Singletons/Players.
     readonly property string coverSource: {
         if (!hasPlayer)
             return "";
@@ -98,13 +67,6 @@ Rectangle {
         return appIconFor(player);
     }
 
-    /**
-     * Players.appIconFor ported: the player's own themed app icon, matched
-     * off its desktop entry so any source carries its real logo. The exact
-     * entry pass is lib/apps.js byId inlined — the lockscreen keeps its
-     * imports inside its own config dir — and the rest is the same
-     * window-to-entry and icon-theme fallback the pill uses.
-     */
     function appIconFor(p) {
         if (!p)
             return "";
@@ -118,11 +80,6 @@ Rectangle {
             if (e && e.id && e.id.toLowerCase() === q && e.icon)
                 return iconSourceFor(e.icon);
         }
-        /**
-         * Browsers expose no desktop entry, only an identity like "Mozilla zen";
-         * match the entry whose id or name carries one of its words so the real
-         * logo wins over the generic fallback.
-         */
         if (p.identity && p.identity.length > 0) {
             var identityWords = p.identity.toLowerCase().split(/[^a-z0-9]+/);
             for (var w = 0; w < identityWords.length; w++) {
@@ -146,21 +103,11 @@ Rectangle {
                 }
             }
         }
-        /**
-         * Registry still filling (it populates asynchronously): a raw identity
-         * or entry name here would resolve to nothing useful yet and warn, so
-         * stay empty and let the bindings re-evaluate once entries arrive.
-         */
         if (apps.length === 0)
             return "";
         return iconSourceFor(id.toLowerCase());
     }
 
-    /**
-     * Players.iconSourceFor ported: only names the icon theme actually
-     * carries resolve at load time; anything else would make the provider
-     * warn and render a blank, so stay empty and let the glyph take over.
-     */
     function iconSourceFor(name) {
         if (!name || name.length === 0)
             return "";
@@ -176,9 +123,6 @@ Rectangle {
     border.width: 1
     border.color: root.cardBorder
 
-    /** One baked GlyphIcon vector: the path lives in a 24-unit square and
-     *  scales to the item, filled for the transport set, stroked for the
-     *  music-note art fallback. */
     component Glyph: Item {
         id: glyph
 
@@ -207,9 +151,6 @@ Rectangle {
         }
     }
 
-    /** One transport button: glyph on a hover disc, or the white play seal.
-     *  `allowed` gates the click and dims the whole button — the button stays
-     *  in place so the row never re-flows between tracks. */
     component Btn: Item {
         id: btn
 
@@ -244,9 +185,6 @@ Rectangle {
             width: 24
             height: 24
             d: btn.d
-            //* Same inversion as LockSurface's enter circle: dark glyph on
-            //* the bright seal, light glyph on glass. The styled seals are
-            //* red, so their glyphs keep the same dark ground.
             tint: btn.seal ? root.glyphGround : root.ink
         }
 
@@ -265,9 +203,6 @@ Rectangle {
         Accessible.pressed: mouse.pressed
     }
 
-    //* Chrome mark for the styled cards: a red spine on the technical
-    //* layouts, a red rule on the print/index ones. The default card keeps
-    //* its plain glass border and draws none of this.
     Rectangle {
         visible: root.styled
         width: root.technicalRule ? parent.width : 2
@@ -284,7 +219,6 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 12
 
-        // album art — ClippingRectangle clips to radius (plain clip ignores it)
         Item {
             id: art
 
@@ -307,7 +241,6 @@ Rectangle {
                 }
             }
 
-            // last resort — no art and no resolvable app icon for the player (or art still loading)
             Glyph {
                 anchors.centerIn: parent
                 width: 20
@@ -359,7 +292,6 @@ Rectangle {
             }
         }
 
-        // transport — live MPRIS calls on the picked player
         Item {
             width: 120
             height: 40

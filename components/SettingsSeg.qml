@@ -3,16 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../Singletons"
 
-/**
- * Mini-segmented choice control. `options` is a list of `{ label, value }`; the
- * pill whose value equals `value` lights with a flame tint. Picking a pill emits
- * `picked(value)`; selection keys off the source value, never a child's effective
- * visibility. The host passes `s` for scale.
- *
- * `pal` is the host's SettingsPalette; a null one means the pill's own tokens,
- * which is every pill surface. The dock's settings panel passes the dock's
- * palette so its segments are the dock's colours and not the pill's.
- */
 Rectangle {
     id: seg
 

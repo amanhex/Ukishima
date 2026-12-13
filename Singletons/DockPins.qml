@@ -3,13 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-/**
- * 常 Dock pins: the ordered list of desktop-entry ids pinned to the bottom
- * dock, shared by every monitor's DockBar and by the launcher's right-click
- * pin action. Persisted as a plain JSON array in the state dir
- * (ukishima/dock-pins.json) through a FileView, so pinning survives restarts
- * and is safe to touch from any surface.
- */
 Singleton {
     id: root
 
@@ -45,16 +38,6 @@ Singleton {
         return root.pins.indexOf(id) >= 0;
     }
 
-    /**
-     * Move the pin at `from` to `to`, both indices into the pins array. This is
-     * the one write path for a drag-reorder in the dock: the array is the dock's
-     * order of record, so a drop rewrites it and every monitor's DockBar (and
-     * the launcher's pin badge) follows through the `pins` change.
-     *
-     * Removing first and inserting at `to` in the shortened array is what makes
-     * all four directions land correctly — move(0,2) and move(3,1) on
-     * [A,B,C,D] give [B,C,A,D] and [A,D,B,C] with no index fixup.
-     */
     function move(from, to) {
         var n = root.pins.length;
         if (n < 2)

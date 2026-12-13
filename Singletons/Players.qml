@@ -5,13 +5,6 @@ import Quickshell
 import Quickshell.Services.Mpris
 import "../lib/apps.js" as Apps
 
-/**
- * The one now-playing source the pill views read: the media surface, the source
- * switcher and the OSD. Selection is by player object so the
- * pick survives metadata churn and falls away when that player's process dies.
- * `active` is the player you last picked by hand, else the one auto-tracked by
- * playback, which holds against a background tab that autoplays.
- */
 Singleton {
     id: root
 
@@ -68,12 +61,6 @@ Singleton {
             preferred = null;
     }
 
-    /**
-     * A playing player always wins, with the recently-played one preferred while
-     * it plays. Only when nothing is playing do we hold the paused preferred, so
-     * pausing your music doesn't hand the surface to a paused background tab, yet
-     * actually starting another player switches to it.
-     */
     readonly property var autoPick: {
         var l = root.list;
         if (l.length === 0)
@@ -116,11 +103,6 @@ Singleton {
                     Players.announce(modelData);
                 }
             }
-            /**
-             * Browser DRM players (Netflix in Brave) often land their title while
-             * isPlaying still reads false and never cleanly toggle it, so the
-             * active player announces on any real title, not only mid-playback.
-             */
             onTitleChanged: {
                 if (Players.ready && title.length > 0 && (playing || modelData === Players.active))
                     Players.announce(modelData);
@@ -130,30 +112,22 @@ Singleton {
 
     readonly property bool has: active !== null
     readonly property bool playing: has && active.isPlaying
-    /** Falls back to the service label so a titleless DRM stream still reads as its site. */
     readonly property string title: has ? refineTitle(active, active.trackTitle || labelOf(active)) : ""
     readonly property string artist: has ? Theme.joinArtists(active.trackArtists, active.trackArtist) : ""
     readonly property string album: has ? (active.trackAlbum || "") : ""
     readonly property string trackUrl: urlOf(active)
     readonly property string artUrl: artUrlFor(active)
     readonly property real lengthSec: has && active.length > 0 ? active.length : 0
-    /** A bogus near-INT64 length is how live streams report "no end". */
     readonly property bool live: has && (lengthSec <= 0 || lengthSec > 86400)
     readonly property string source: serviceOf(active)
     readonly property string serviceLabel: source.length > 0
         ? source.charAt(0).toUpperCase() + source.slice(1) : ""
 
-    /** Browsers reuse one art path per video, so fold player and title in to catch a new song. */
     function keyFor(p) {
         return p ? ((p.dbusName || "") + "|" + (p.trackTitle || "") + "|" + artUrlFor(p)) : "";
     }
     readonly property string trackKey: has ? keyFor(active) : ""
 
-    /**
-     * Fired when a player starts, pauses or changes track in a way worth a flash.
-     * The OSD listens and announces that player, even one that is not the active
-     * surface source, so starting a video over your music still tells you.
-     */
     signal announce(var player)
 
     function urlOf(p) {
@@ -179,13 +153,6 @@ Singleton {
         return p && p.identity ? p.identity : "";
     }
 
-    /**
-     * The player's own themed app icon, matched off its desktop entry so any
-     * source carries its real logo. Matching is the same window-to-entry pass the
-     * tray uses, with a direct icon-theme lookup as the fallback. The result is
-     * always a valid provider URL the icon image resolves at load time, so a
-     * theme without the exact name still yields the generic app icon.
-     */
     function appIconFor(p) {
         if (!p)
             return "";
@@ -195,11 +162,6 @@ Singleton {
         var apps = DesktopEntries.applications.values;
         var exact = Apps.byId(apps, id, true);
         if (exact) return root.iconSourceFor(exact.icon);
-        /**
-         * Browsers expose no desktop entry, only an identity like "Mozilla zen";
-         * match the entry whose id or name carries one of its words so the real
-         * logo wins over the generic fallback.
-         */
         if (p.identity && p.identity.length > 0) {
             var identityWords = p.identity.toLowerCase().split(/[^a-z0-9]+/);
             for (var w = 0; w < identityWords.length; w++) {
@@ -223,22 +185,11 @@ Singleton {
                 }
             }
         }
-        /**
-         * Registry still filling (it populates asynchronously): a raw identity
-         * or entry name here would resolve to nothing useful yet and warn, so
-         * stay empty and let the bindings re-evaluate once entries arrive.
-         */
         if (apps.length === 0)
             return "";
         return root.iconSourceFor(id.toLowerCase());
     }
 
-    /**
-     * A provider URL the icon image resolves at load time. Only names the icon
-     * theme and its inherited parents actually carry load cleanly; anything else
-     * makes the provider warn and render a blank, so stay empty and let the
-     * glyph fallback take over.
-     */
     function iconSourceFor(name) {
         if (!name || name.length === 0)
             return "";
@@ -272,7 +223,6 @@ Singleton {
         return parts.length >= 2 ? parts[parts.length - 2] : parts[0];
     }
 
-    /** Browsers with no page url tag the site onto the title ("... | Spotify"); trust only known sites. */
     function siteFromTitle(t) {
         var m = t.match(/[|\-–—]\s*([A-Za-z][A-Za-z0-9]+)\s*$/);
         if (!m)
@@ -311,12 +261,6 @@ Singleton {
         return "";
     }
 
-    /**
-     * Netflix MPRIS is a stub: xesam:title is the literal page title "Netflix"
-     * and there is no art. The public title page still ships og:title/og:image
-     * for any video id, so resolve the real show name and its cover async and
-     * swap them in wherever the raw metadata would just say "Netflix".
-     */
     property string netflixName: ""
     property string netflixArt: ""
     property string netflixId: ""
@@ -354,7 +298,6 @@ Singleton {
         xhr.send();
     }
 
-    /** Swaps a stub browser title for the resolved show name where one exists. */
     function refineTitle(p, raw) {
         if (p && netflixId.length > 0 && netflixName.length > 0
             && netflixIdOf(urlOf(p)) === netflixId
@@ -363,7 +306,6 @@ Singleton {
         return raw;
     }
 
-    /** Twitch exposes no MPRIS art; resolve the streamer avatar async, live preview stands in. */
     property string twitchAvatar: ""
     property string twitchChannel: ""
     onTrackUrlChanged: {
@@ -391,11 +333,6 @@ Singleton {
         xhr.send();
     }
 
-    /**
-     * Hyprland's global-shortcut protocol is the only way to register these,
-     * and on a compositor without it every GlobalShortcut object logs a
-     * warning. Load the block only where the capability exists.
-     */
     Loader {
         active: Wm.caps.globalShortcuts
         source: active ? Qt.resolvedUrl("../components/HyprlandMediaShortcuts.qml") : ""

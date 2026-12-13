@@ -1,11 +1,6 @@
 import QtQuick
 import ".."
 
-/**
- * Editorial — a centred poster composition: clock and login on the left, the
- * compound glyph in the middle, the live media card on the right. Adapted from
- * Chaldea's editorial studies.
- */
 Item {
     id: root
 
@@ -199,10 +194,6 @@ Item {
                 }
 
                 visible: !root.narrow
-                //* Sit clear of both the login column and the media column
-                //* instead of dead-centre: at 1920x1200 the red spine used to
-                //* land ~3px from the input field. Field gap is 44*s; the
-                //* spine takes 22*s of that, leaving 22*s of real space.
                 x: field.x + field.width + 44 * root.s
                 y: 0
                 width: Math.max(80 * root.s, Math.min(330 * root.s, parent.height * 0.82, playerCol.x - x - 40 * root.s))

@@ -4,10 +4,6 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * Chaldea-style header for the scratchpad deck designs: the 記 tag, a mono
- * wordmark, a trailing count and a NEW button. `host` is Scratchpad.
- */
 Item {
     id: head
 

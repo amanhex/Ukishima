@@ -2,18 +2,11 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell.Widgets
 
-/**
- * Avatar + user name for the lock designs. Mirrors the default lock's avatar
- * cascade: the configured image when it loads, otherwise a person glyph.
- */
 Item {
     id: root
 
     property var host: null
     property real avatarSize: 64
-    //* `horizontal` puts the avatar beside the name instead of above it, for
-    //* the wide lock designs where the login column is a single row. The
-    //* default lock keeps the stacked arrangement.
     property bool horizontal: false
     property real gap: 12
     property bool showAvatar: true
@@ -72,8 +65,6 @@ Item {
         }
     }
 
-    //* Readable plate behind the user name: the avatar already draws its own
-    //* dark disc, but the name was bare 10px mono over the backdrop.
     Rectangle {
         readonly property real padX: 7
         readonly property real padY: 3

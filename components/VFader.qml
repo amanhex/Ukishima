@@ -2,18 +2,6 @@ import QtQuick
 import "../lib/util.js" as Util
 import "../Singletons"
 
-/**
- * Mixer fader. Default is the vertical filament thread with a rising fill and a
- * flat tick; the Chaldea `pattern` versions draw one of the reference slider
- * tracks (comb teeth, slats diagonals, stipple dots, weave grid) with a blade
- * marker and an always-on mono readout.
- *
- * `horizontal` flips the control into a wide row — icon, label, track, value —
- * which is how the horizontal designs (slats, weave) lay the channels out.
- * `mirror` swaps the label and value ends. `readoutAbove`/`bigReadout` lift the
- * value over the vertical track for the gauge design (stipple). Hover targeting
- * is owned by the parent surface, which drives `focused`. Value is 0..1.
- */
 Item {
     id: root
 
@@ -45,12 +33,6 @@ Item {
     implicitWidth: horizontal ? 220 * s : 54 * s
     implicitHeight: horizontal ? 26 * s : headH + trackH + (subLabel.length ? 56 : 44) * s
 
-    /**
-     * Live tick centre in this fader's coordinates. The marker's y/x and
-     * root's size are voided because mapToItem creates no QML dependency on the
-     * source item's transform; without them the binding snapshots the marker
-     * where it first rendered and the bead docks at a stale point.
-     */
     readonly property point tickCenter: {
         void tick.y;
         void blade.y;
@@ -64,19 +46,12 @@ Item {
         return m.mapToItem(root, m.width / 2, m.height / 2);
     }
 
-    /**
-     * Nudge the value by a signed percentage (e.g. +1 / -1), clamped to 0..100%,
-     * emitting `moved` and `committed` so live hardware updates on each step.
-     */
     function step(deltaPct) {
         const v = Util.stepPercent(root.value, deltaPct);
         root.moved(v);
         root.committed(v);
     }
 
-    /* ------------------------------------------------------------------ *
-     * Vertical layout (default and the comb/stipple designs).
-     * ------------------------------------------------------------------ */
     Item {
         id: vBox
         anchors.fill: parent
@@ -129,7 +104,6 @@ Item {
                 Behavior on y { enabled: !dragArea.pressed; NumberAnimation { duration: Motion.fast } }
             }
 
-            /** Chaldea style: the track body each pattern is drawn on. */
             Rectangle {
                 visible: root.chaldea
                 anchors.fill: parent
@@ -157,7 +131,6 @@ Item {
                     ctx.reset();
                     ctx.clearRect(0, 0, w, h);
 
-                    /** 60-degree stripes, as in the Chaldea slats reference. */
                     function slats(color, thick) {
                         const pitch = 6 * root.s / Math.sin(Math.PI / 3);
                         const stroke = thick / Math.sin(Math.PI / 3);
@@ -211,7 +184,6 @@ Item {
                 }
             }
 
-            /** Chaldea style: the blade marker, shaped per design. */
             Item {
                 id: blade
                 visible: root.chaldea
@@ -311,9 +283,6 @@ Item {
         }
     }
 
-    /* ------------------------------------------------------------------ *
-     * Horizontal layout (slats and weave designs): one wide channel row.
-     * ------------------------------------------------------------------ */
     Item {
         id: hBox
         anchors.fill: parent

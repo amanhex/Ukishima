@@ -5,12 +5,6 @@ import ".."
 import "../../Singletons"
 import "../../lib/scratch.js" as ScratchNav
 
-/**
- * Chaldea "Index": a side index selects a note while the right column previews
- * it — number, title, lead line and opening prose — so the shelf can be read
- * without opening anything. Enter or a click on the preview opens the shared
- * editor. `host` is Scratchpad.
- */
 Item {
     id: indexStyle
 

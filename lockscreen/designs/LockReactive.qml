@@ -1,11 +1,6 @@
 import QtQuick
 import ".."
 
-/**
- * Reactive — a technical readout: a faint registration grid in the top-left,
- * corner ticks, a split clock with a red colon, and the glyph bay on the right.
- * Adapted from Chaldea's reactive relay-tiles study.
- */
 Item {
     id: root
 

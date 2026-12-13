@@ -7,13 +7,6 @@ import "../Singletons"
 import "../components"
 import "../lib/format.js" as Fmt
 
-/**
- * 歯 BLUETOOTH surface: kanji header, scan with 25s auto-stop, adapter toggle,
- * live device list. Known devices use the Quickshell connect/disconnect calls;
- * unpaired devices run a bluetoothctl pair-trust-connect flow with an inline
- * ember while running and a transient failure line. Standalone root surface, so
- * Escape and the backdrop dismiss it like every other surface.
- */
 PillSurface {
     id: root
 
@@ -25,11 +18,6 @@ PillSurface {
     readonly property var adapter: (typeof Bluetooth !== "undefined" && Bluetooth) ? Bluetooth.defaultAdapter : null
     readonly property var devices: (typeof Bluetooth !== "undefined" && Bluetooth && Bluetooth.devices) ? Bluetooth.devices.values : []
 
-    /**
-     * BlueZ hands the cache out in arbitrary order; sort connected first,
-     * then paired, then named devices, nameless MACs last so a discovery scan
-     * doesn't churn the useful rows around.
-     */
     readonly property var devicesSorted: devices.slice().sort(function(a, b) {
         function rank(d) {
             if (!d) return 3;
@@ -46,20 +34,10 @@ PillSurface {
     property string pairingAddress: ""
     property string failedAddress: ""
 
-    /**
-     * Address of the known device whose inline confirm row (disconnect or
-     * connect, plus forget) is open, mirroring the wifi surface's expanded
-     * SSID.
-     */
     property string expandedAddress: ""
 
     implicitHeight: listFrame.y + listFrame.height
 
-    /**
-     * Maps the BlueZ device-class icon name onto a baked glyph: audio gear reads
-     * as a speaker, input devices as their shape, displays and computers as a
-     * monitor, players as a note; anything unknown falls back to bluetooth.
-     */
     function iconFor(d) {
         var ic = (d && d.icon) ? String(d.icon) : "";
         if (ic.indexOf("audio-") === 0 || ic === "audio-card") return "speaker";
@@ -84,11 +62,6 @@ PillSurface {
         return parts.join(" · ");
     }
 
-    /**
-     * Click dispatch for a device row. A connected or paired device toggles
-     * the inline confirm row rather than acting at once; an unpaired device
-     * runs the bluetoothctl pair-trust-connect flow.
-     */
     function activateDevice(d) {
         if (!d)
             return;
@@ -112,24 +85,12 @@ PillSurface {
             d.disconnect();
     }
 
-    /**
-     * Unpairs through the Quickshell device object, the same layer the
-     * connect and disconnect calls use; BlueZ drops the bond and the row
-     * falls back to its Pair chip.
-     */
     function forgetDevice(d) {
         expandedAddress = "";
         if (d && typeof d.forget === "function")
             d.forget();
     }
 
-    /**
-     * Turns the adapter on or off. BlueZ rejects the enable call outright while
-     * RFKILL soft-blocks the controller (the off-blocked state), so first drop
-     * the rfkill block and only then ask BlueZ to power on. A hard block cannot
-     * be cleared here; leave the adapter alone rather than asking BlueZ and
-     * logging a failure on every click.
-     */
     function toggleAdapter() {
         if (!root.adapter)
             return;

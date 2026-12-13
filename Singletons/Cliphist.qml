@@ -4,29 +4,6 @@ import Quickshell
 import Quickshell.Io
 import "../lib/pins.js" as Pins
 
-/**
- * cliphist bridge: keeps a warm in-memory snapshot of the clipboard history so
- * the clipboard surface opens instantly without shelling out on demand. A
- * wl-paste watcher fires on every clipboard change. While the clipboard surface
- * is open, after a short debounce the thumbnail script regenerates missing
- * image previews (and prunes stale ones), then `cliphist list` is re-read into
- * `entries` — live streaming while the user is looking at the list. While the
- * surface is closed the change only marks the snapshot `dirty` and nothing is
- * spawned; the next open re-pulls through refresh(). Thumbnails are written
- * before the list lands so image delegates never bind to a not-yet-existing
- * file. A change arriving while the pipeline runs sets `pending` (or `dirty`
- * when closed) and replays once the list lands, so no clipboard event is ever
- * silently dropped; the watcher respawns through a cooldown timer if wl-paste
- * dies.
- *
- * Entries are plain objects: { id, preview, isImage, meta, label, sizeLabel,
- * thumb } where meta is cliphist's raw binary descriptor ("245 KiB png
- * 1920x1080"), label/sizeLabel its display split ("png 1920×1080" / "245 KiB")
- * and thumb the absolute path of the cached preview png (empty for text).
- *
- * Pins are the text itself, kept in clipboard-pins.json rather than the
- * cliphist db, so `wipe` cannot take them. The surface merges both lists.
- */
 Singleton {
     id: root
 
@@ -34,30 +11,14 @@ Singleton {
     readonly property int count: entries.length
     property bool pending: false
 
-    /**
-     * The clipboard surface passes this to its `active` state so a change
-     * landing while the surface is closed is deferred instead of spawning the
-     * thumbnail script + cliphist list in the background all day.
-     */
     property bool surfaceOpen: false
 
-    /**
-     * A clipboard change arrived while the surface was closed. refresh()
-     * clears it, so the snapshot is authoritative again once it finishes a
-     * pull (whether from a live change or from opening the surface).
-     */
     property bool dirty: true
 
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ukishima"
     readonly property string pinsFile: root.stateDir + "/clipboard-pins.json"
     readonly property string pinsDir: root.stateDir + "/clipboard-pins"
 
-    /**
-     * Pinned snippets, newest first. Text pins are stored as the string itself;
-     * image pins keep a decoded copy under pinsDir plus the metadata the row
-     * needs (see lib/pins.js). Both are written here, not to the cliphist db,
-     * so `cliphist wipe` cannot take them.
-     */
     property var pins: []
 
     function reloadPins() {
@@ -98,11 +59,6 @@ Singleton {
         root.persistPins();
     }
 
-    /**
-     * Decode the image out of cliphist into the pin directory. The shell picks
-     * a unique name and prints it; the row is added only once the write lands,
-     * so a failed decode never leaves a pin pointing at a missing file.
-     */
     function pinImage(entry) {
         if (pinProc.running)
             return;
@@ -161,13 +117,6 @@ Singleton {
         wipeProc.running = true;
     }
 
-    /**
-     * Deletes are queued through a tracked process and any refresh is held
-     * until the queue drains: a fire-and-forget delete racing an in-flight
-     * `cliphist list` used to resurrect the removed entry from the stale
-     * snapshot. The local prune stays optimistic so the row vanishes
-     * immediately.
-     */
     property var delQueue: []
 
     function remove(entry) {

@@ -1,9 +1,5 @@
 import QtQuick
 
-/**
- * Date + time for the lock designs. `host` supplies the 12/24h choice from the
- * shared flags; colours and size are the design's business.
- */
 Item {
     id: root
 
@@ -72,7 +68,6 @@ Item {
         onTriggered: clock.now = new Date()
     }
 
-    //* Repaint the date at midnight without waiting a day on a stale label.
     Timer {
         interval: 15000
         running: true

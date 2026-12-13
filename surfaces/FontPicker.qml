@@ -5,15 +5,6 @@ import QtQuick.Controls
 import "../Singletons"
 import "../components"
 
-/**
- * 字 FONT sub-surface: a searchable list of every installed family, each row
- * rendering its own name as a live preview so the user reads the shape before
- * picking. A click writes the family to Flags.uiFont, which Theme.font reads back
- * through a validated ternary so the whole shell re-renders at once; the leading
- * reset row writes "" to fall back to the bundled Inter. The current pick carries
- * the vermilion tint. Reached from Appearance and morphs back to it on the back
- * chevron or an empty click.
- */
 SettingsSurface {
     id: root
 
@@ -23,29 +14,12 @@ SettingsSurface {
     property string query: ""
     property int focusIndex: 0
 
-    /**
-     * Window position of the last hover event allowed to move the highlight.
-     * Rows sliding under a stationary cursor during keyboard scrolling repeat
-     * the same window point and must not steal the selection.
-     */
     property point lastPointer: Qt.point(-1, -1)
 
     readonly property string resetLabel: "System default (Inter)"
 
-    /**
-     * The only Noto families kept in the list. Noto ships hundreds of per-script
-     * variants (Noto Sans Arabic, Noto Serif Devanagari and the like) that flood
-     * the picker and never serve as a UI font, so every other Noto family is
-     * dropped, trimming the list from ~690 entries to ~120.
-     */
     readonly property var notoKeep: ["Noto Sans", "Noto Serif", "Noto Sans Mono"]
 
-    /**
-     * Deduped, sorted family list with the reset entry prepended, then narrowed by
-     * a case-insensitive substring on the live query. The reset row carries an
-     * empty family so a click clears Flags.uiFont; the search never hides it, so the
-     * fallback stays one tap away.
-     */
     readonly property var families: {
         var seen = {};
         var out = [];
@@ -75,7 +49,6 @@ SettingsSurface {
         Flags.uiFont = family;
     }
 
-    /** Slide the keyboard highlight by dir (+1 down, -1 up), clamped and kept in view. */
     function move(dir) {
         if (root.families.length === 0)
             return;

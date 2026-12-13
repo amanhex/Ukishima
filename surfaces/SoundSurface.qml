@@ -5,12 +5,6 @@ import Quickshell.Services.Pipewire
 import "../Singletons"
 import "../components"
 
-/**
- * 音 SOUND surface, opened from the music glyph in the Mixer header. Three tabs
- * over the panels: EQ (modes, spectrum, ten bands, shelves, AutoEQ, night),
- * Apps (per-app volume, mute, output routing) and Mic (input gain). All the
- * state lives in the `Sound` singleton; this is the chrome and the tab switch.
- */
 PillSurface {
     id: root
 
@@ -20,9 +14,7 @@ PillSurface {
     mBottom: 14
 
     property string tab: "eq"
-    /** True on the Mic tab: the shared device row shows the input instead of the output. */
     readonly property bool micTab: root.tab === "mic"
-    /** True while the output/input device dropdown is showing. */
     property bool pickerOpen: false
 
     implicitHeight: content.implicitHeight
@@ -35,7 +27,6 @@ PillSurface {
     onActiveChanged: if (!active)
         root.closePopovers()
 
-    /** Close the EQ popovers, the app routing menu and the device dropdown; on tab change and on close. */
     function closePopovers() {
         eqPanel.closePopovers();
         appsPanel.routeStream = null;
@@ -51,7 +42,6 @@ PillSurface {
             id: headRow
             width: parent.width
             height: 24 * root.s
-            /** Above the device row and body so header tooltips (undo) are not clipped behind them. */
             z: 1
 
             Row {
@@ -124,7 +114,6 @@ PillSurface {
                 Item {
                     id: undoItem
                     anchors.verticalCenter: parent.verticalCenter
-                    /** Always in the header; dimmed and inert until there is a step to undo, so it never flickers in and out. */
                     readonly property bool hasUndo: Sound.undoStack.length > 0
                     opacity: undoItem.hasUndo ? 1 : 0.35
                     width: 15 * root.s
@@ -161,7 +150,6 @@ PillSurface {
         Rectangle { width: parent.width; height: 1; color: Theme.hair }
         Item { width: 1; height: 10 * root.s }
 
-        /** Output on the EQ/Apps tabs, input on Mic: the one place a device is chosen. */
         Item {
             id: deviceRow
             width: parent.width
@@ -231,7 +219,6 @@ PillSurface {
 
         Item { width: 1; height: 12 * root.s }
 
-        /** Tab body: only the visible panel's height drives the surface, so the pill morphs per tab. */
         Item {
             id: body
             width: parent.width
@@ -267,7 +254,6 @@ PillSurface {
         }
     }
 
-    /** Device dropdown, floated below the device row so the surface height stays put while it is open. */
     DeviceMenu {
         id: devMenu
         s: root.s

@@ -5,63 +5,42 @@ import Quickshell.Io
 import "../Singletons"
 import "../components"
 
-/**
- * 相 DOCK APPEARANCE: theme, OLED, glass, manual hue editor.
- * Reached from DOCK SETTINGS and folds back on the back chevron.
- */
 DockPanel {
     id: root
 
     backSurface: "dockSettings"
     implicitHeight: col.implicitHeight + (root.padTop + root.padBottom) * root.s
 
-    /** Current theme key; legacy "auto"/"transparent" saves read as dark. */
     readonly property string themeShown: (Flags.dockTheme === "auto"
         || Flags.dockTheme === "transparent") ? "dark" : Flags.dockTheme
 
-    /** The dock's manual hue editor drives the dock's OWN flags only
-     * (dockManualHue/dockManualSat/dockManualDark) — a live swatch for the
-     * local PaletteHue render in DockBar. */
     readonly property color accentColor: Qt.hsla(Flags.dockManualHue / 360, Flags.dockManualSat, Flags.dockManualDark ? 0.5 : 0.62, 1)
     readonly property string currentHex: Theme.hexUpper(accentColor)
 
-    /** Glass depth label. */
     readonly property string glassShown: Flags.dockStyle === "solid" ? "solid" : "transparent"
 
     rows: {
         var base = [
             { item: themeRow, kind: "seg", vals: ["light", "dark", "dynamic", "manual"], get: function () { return root.themeShown; }, set: function (v) { root.applyMode(v); } }
         ];
-        // OLED only lives on Dark; it joins the list only while it is on
-        // screen, so the keyboard cursor can never land on the hidden row.
         if (root.themeShown === "dark")
             base.push({ item: oledRow, kind: "toggle", get: function () { return Flags.dockOled; }, set: function (v) { Flags.dockOled = v; } });
         base.push(
             { item: glassRow, kind: "seg", vals: ["transparent", "solid"], get: function () { return root.glassShown; }, set: function (v) { Flags.dockStyle = v; } }
         );
-        // Manual hue editor only on Manual theme and not OLED.
         if (Flags.dockTheme === "manual" && !Flags.dockOled)
             base.push({ item: manualSection, kind: "raw" });
         return base;
     }
 
-    /** Switching the dock theme only sets the flag; the dock re-resolves its own
-     * palette locally (PaletteHue for manual, Dyn for dynamic, static hexes for
-     * light/dark). No wallcolors process, no colors.json write — the pill never
-     * notices. Picking dynamic refreshes the shared colors.json from the current
-     * wallpaper first, so the dock's dynamic palette is never a stale cache. */
     function applyMode(v) {
         Flags.dockTheme = v;
-        // OLED only lives on Dark; leaving dark switches it off so the hidden
-        // toggle can never leave an invisible mode latched on behind the theme.
         if (v !== "dark")
             Flags.dockOled = false;
         if (v === "dynamic")
             paletteRegen.running = true;
     }
 
-    /** Refresh the shared wallpaper palette (used by both dynamic sides) from the
-     * current wallpaper; everything writes only into the ukishima cache dir. */
     Process {
         id: paletteRegen
         command: ["bash", Config.hyprPath("scripts", "wallpaper.sh"), "regen"]
@@ -101,12 +80,6 @@ DockPanel {
             }
         }
 
-        /**
-         * Pure-black variant of Dark, separate from the theme picker: surfaces
-         * zero to #000000 with light copy. Only exists on Dark — visible here
-         * and off whenever the theme moves away. The dock's own toggle — it
-         * never touches the pill's.
-         */
         SettingsRow {
             id: oledRow
             surface: root
@@ -139,13 +112,6 @@ DockPanel {
             }
         }
 
-        /**
-         * Manual hue editor, folded shut unless the dock theme is on Manual. Holds a
-         * rainbow strip with a draggable thumb, then a single line pairing a live
-         * accent swatch and its hex caption with the dark/light choice, and a hex
-         * input that drives both hue and saturation. Mirrors the pill's Theme
-         * surface so the dock can be rice-coloured independently of the pill.
-         */
         Item {
             id: manualSection
             width: parent.width

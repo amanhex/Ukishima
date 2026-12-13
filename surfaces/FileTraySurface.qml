@@ -5,26 +5,6 @@ import "../Singletons"
 import "../components"
 import "../lib/util.js" as Util
 
-/**
- * File tray surface: the entries kept by reference in FileTray, as a single
- * horizontally scrolling strip of thumbnails, opened from the pill's tray icon.
- * Drop files or links anywhere on the card to add them, press + to browse, then
- * drag a tile into another app. A click copies the entry to the clipboard as
- * text/uri-list, so paste works even where dragging does not; double-click opens
- * it with xdg-open, and right-click (or the hover ✕) removes it.
- *
- * The chip row filters by entry kind (a tray holds files and links, not
- * folders), the magnifier swaps the chips for a search field, and the sort chip
- * cycles newest → name → type. Filtering and sorting live in FileTray so the
- * strip can never disagree with the counts.
- *
- * Scrolling follows the wallpaper strip: one wheel notch or trackpad swipe moves
- * one tile, the arrow keys and the arrows page a screenful, and the pointer can
- * flick the strip itself.
- *
- * Drag-out starts a real OS drag (`Drag.startDrag`) in TrayTile, which also
- * carries the click, double-click and remove handling.
- */
 PillSurface {
     id: root
 
@@ -34,13 +14,11 @@ PillSurface {
     mBottom: 12
 
     property string notice: ""
-    /** The search field takes over the chip row while it is open. */
     property bool searchOpen: false
 
     readonly property real rowH: 26 * root.s
     readonly property real tileW: 132 * root.s
 
-    /** What the bottom bar says when there is no fresher notice. */
     readonly property string hint: FileTray.count === 0 ? ""
         : (FileTray.view.length === FileTray.count
             ? (FileTray.count === 1 ? "1 entry" : FileTray.count + " entries")
@@ -55,14 +33,8 @@ PillSurface {
         noticeTimer.restart();
     }
 
-    /**
-     * Which tile the keyboard or the wheel is on. The strip keeps it in view and
-     * draws a ring on it; Enter opens it. Mirrors the wallpaper strip's
-     * `focusIndex`, which is what the arrows drive there too.
-     */
     property int focusIndex: 0
 
-    /** Move the focus by `delta` tiles, clamped, and bring it into view. */
     function move(delta) {
         var n = FileTray.view.length;
         if (n === 0)
@@ -71,13 +43,11 @@ PillSurface {
         view.positionViewAtIndex(root.focusIndex, ListView.Contain);
     }
 
-    /** One page of tiles; the bottom arrows and a page of wheel travel land here. */
     function page(delta) {
         var perPage = Math.max(1, Math.floor((view.width - 24 * root.s) / (root.tileW + view.spacing)));
         root.move(delta * perPage);
     }
 
-    /** Open the focused entry with xdg-open, as a double-click does. */
     function activate() {
         if (root.focusIndex >= 0 && root.focusIndex < FileTray.view.length)
             FileTray.open(FileTray.view[root.focusIndex]);
@@ -93,7 +63,6 @@ PillSurface {
         onTriggered: root.notice = ""
     }
 
-    /** Every open starts clean: no stale filter, query or sort. */
     onActiveChanged: if (active) {
         root.notice = "";
         root.focusIndex = 0;
@@ -104,7 +73,6 @@ PillSurface {
         FileTray.sort = "recent";
     }
 
-    /** Both the tray's own drop area and the pill's auto-open drop land here. */
     Connections {
         target: FileTray
         function onAdded(count) {
@@ -116,15 +84,8 @@ PillSurface {
         }
     }
 
-    /**
-     * The shell's focus scope routes the arrow keys here, exactly as it does for
-     * the wallpaper strip (see shell.qml). When the search field is open it holds
-     * active focus itself, so the arrows reach its text cursor and never the
-     * strip.
-     */
     onSearchOpenChanged: if (!root.searchOpen) search.input.focus = false
 
-    /** Pill-shaped chip: a kind filter, or the browse button when it has no label. */
     component FilterChip: Rectangle {
         id: chip
 
@@ -213,7 +174,6 @@ PillSurface {
             spacing: 7 * root.s
             visible: !root.searchOpen
 
-            /* A chip for a kind the tray does not hold is noise, so it hides. */
             FilterChip {
                 s: root.s
                 visible: FileTray.fileCount > 0
@@ -258,12 +218,6 @@ PillSurface {
         }
     }
 
-    /**
-     * The strip. Wheel and touchpad sit on their own click-through MouseArea,
-     * exactly as in the wallpaper surface: a handler inside the view fights the
-     * view's own wheel mapping, and one notch should always be one tile however
-     * the device reports it.
-     */
     ListView {
         id: view
         anchors.top: topRow.bottom
@@ -278,9 +232,6 @@ PillSurface {
         boundsBehavior: Flickable.StopAtBounds
         model: FileTray.view
 
-        /* The strip glides to whatever the wheel or an arrow asked for rather
-         * than jumping a tile. Tiles swallow the press (preventStealing), so
-         * there is no flick to fight with here. */
         Behavior on contentX {
             NumberAnimation { duration: 170; easing.type: Easing.OutCubic }
         }
@@ -310,8 +261,6 @@ PillSurface {
         acceptedButtons: Qt.NoButton
         property real acc: 0
         onWheel: (event) => {
-            /* Both axes go the same way here: a trackpad swipe up and a wheel
-             * notch up both mean "back" in a single-row strip. */
             wheelArea.acc += (event.angleDelta.y + event.angleDelta.x) / 120;
             const notches = Math.trunc(wheelArea.acc);
             if (notches !== 0) {
@@ -414,10 +363,6 @@ PillSurface {
         }
     }
 
-    /**
-     * Drop gateway. `keys` keeps an internal drag from being mistaken for a
-     * file drop, and the tinted border answers the drag while it hovers.
-     */
     DropArea {
         id: dropArea
         anchors.fill: parent
@@ -429,11 +374,6 @@ PillSurface {
         }
     }
 
-    /**
-     * Drop highlight: a soft vermillion wash over the whole card while a drag
-     * hovers it — no outline. Sits on top, so the wash reads across the chips
-     * row and the tiles alike. The whole card takes the drop.
-     */
     Rectangle {
         anchors.fill: parent
         visible: dropArea.containsDrag

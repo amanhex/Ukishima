@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: 0BSD
-// Original compound-glyph drawing rules from the editorial and print studies.
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 const lerp = (a, b, t) => a + (b - a) * t;

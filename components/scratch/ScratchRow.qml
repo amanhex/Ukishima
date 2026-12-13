@@ -4,11 +4,6 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * One note row for the list-shaped scratchpad designs (cassette, index,
- * console). Draws the number, title, pin, age and an optional preview line;
- * the hosting list owns selection, hover and the click. `host` is Scratchpad.
- */
 Item {
     id: row
 

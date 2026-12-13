@@ -4,10 +4,6 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * Compact Chaldea-style speed-test strip: down / ping / up and the trigger,
- * reading the owning SysmonSurface's process state. `host` is SysmonSurface.
- */
 Item {
     id: speed
 

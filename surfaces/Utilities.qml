@@ -5,18 +5,6 @@ import Quickshell
 import "../Singletons"
 import "../components"
 
-/**
- * 具 UTILITIES surface: the small tools that do not belong to a media, network
- * or notification surface. Capture grabs the screen or a dragged region with
- * grim and leaves the PNG on the clipboard; Colour picks one pixel the same way
- * and copies its hex. The wake/night-light/game toggles moved here from the
- * mixer header, where they sat beside the faders they have nothing to do with.
- *
- * The capture processes live in the Shot singleton, so they survive the pill
- * closing — and a keybind can fire them without this surface at all. Region and
- * colour close the pill and start slurp at once; its overlay covers the morph.
- * Only whole-screen capture waits for the card to retract (Shot does that).
- */
 PillSurface {
     id: root
 

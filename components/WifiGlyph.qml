@@ -2,16 +2,6 @@ import QtQuick
 import QtQuick.Shapes
 import "../Singletons"
 
-/**
- * Hand-drawn wifi glyph: three concentric arcs over a base dot, the lit-arc
- * count standing in for signal strength (>0.66 lights all three, >0.33 two,
- * >0 one). Lit strokes use iconDim, unlit a dim icon tint, so a radio-on but
- * unconnected glyph reads as a dim fan. When the radio is off the glyph fades
- * further and a diagonal slash crosses it. Paths live in a 24x24 space; the
- * arcs-and-dot bounding box is centred within the item on both axes, and the
- * off-state slash rides the same transform so it stays registered with them.
- * Every stroke weight scales by `s`.
- */
 Item {
     id: root
 
@@ -19,11 +9,6 @@ Item {
     property real level: 0
     property bool on: true
 
-    /**
-     * Stroke weight in 24-space units, 0 keeps the legacy screen-constant
-     * weight (2*s px). Pass 1.7 where the glyph sits next to GlyphIcon family
-     * members (their stroke is 1.7 in 24-space), like the hover-pill glance.
-     */
     property real stroke: 0
 
     implicitWidth: 17 * s

@@ -5,13 +5,6 @@ import Quickshell.Widgets
 import ".."
 import "../../Singletons"
 
-/**
- * Source chip + player picker used by the Chaldea-style media designs.
- *
- * Idle it shows "SOURCE // <service>"; with more than one player running it
- * becomes the glowing chip that opens a horizontal picker. `host` is the Media
- * surface, which owns `picking` and the player list comes from Players.
- */
 Item {
     id: src
 
@@ -23,7 +16,6 @@ Item {
     implicitHeight: 16 * src.s
     clip: false
 
-    /** Idle row: plain source label, or the chip when several players run. */
     Item {
         anchors.fill: parent
         opacity: src.picking ? 0 : 1
@@ -95,7 +87,6 @@ Item {
         }
     }
 
-    /** Open picker: the running players, scrolled horizontally. */
     Flickable {
         id: pickFlick
         anchors.fill: parent

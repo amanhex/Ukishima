@@ -1,15 +1,6 @@
 import QtQuick
 import "../Singletons"
 
-/**
- * Icon-based segmented choice control
- * each option renders a GlyphIcon instead of a text label. `options` is a
- * list of `{ glyph, value, scale?, dx?, dy? }`; picking one emits
- * `picked(value)`. `scale` sizes the glyph within its pill and `dx`/`dy`
- * (in host scale units) nudge it, so each option can be optically centred
- * against the others. `glyphShift` pushes every glyph right within its pill
- * (used to hug a right-aligned edge).
- */
 
 Rectangle {
     id: seg

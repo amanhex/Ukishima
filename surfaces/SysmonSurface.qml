@@ -6,18 +6,6 @@ import "../Singletons"
 import "../components"
 import "../components/sysmon"
 
-/**
- * 系 SYSTEM surface: a flat washi card of live machine vitals fed by the Sysmon
- * singleton. The header carries the kanji, label and uptime. Below it sit flame
- * dials for CPU, GPU and memory load, each a 270deg arc stroked with the mixer's
- * vermLit-to-vermBurn gradient on a thread track and rounded caps, the sweep
- * eased over the value change; the centre shows the value, a unit and a sub line
- * (CPU/GPU temperature, memory total). A hairline stripe underneath reports
- * network throughput, root-disk fill, swap and VRAM with their units folded into
- * the faint labels so the values read bare. On a machine with no discrete GPU the
- * GPU dial and VRAM cell drop and the remaining dials recentre. Polling lives in
- * the singleton and only runs while this surface is open.
- */
 PillSurface {
     id: root
 
@@ -28,11 +16,6 @@ PillSurface {
 
     implicitHeight: root.chaldeaStyle ? designLoader.height : content.implicitHeight
 
-    /**
-     * Surface design, chosen on the Surface Styles page: "default" is the
-     * pill's own dials; the rest are Chaldea-inspired layouts — "rail",
-     * "ledger", "matrix", "title".
-     */
     readonly property string style: {
         var v = Flags.styleSysmon;
         return ["rail", "ledger", "matrix", "title"].indexOf(v) >= 0 ? v : "default";
@@ -167,16 +150,6 @@ PillSurface {
         onTriggered: root.speedFail("Speed test timed out")
     }
 
-    /**
-     * The soul ember rests with the 系 header kanji: the kanji is the lantern,
-     * the bead its flame, hovering just above the glyph with its wick rising into
-     * it. Anchored to the header rather than the dial row so the ember sits in the
-     * same deliberate spot whether three dials or two are shown (the header never
-     * changes with GPU presence). With glyphs off the kanji is hidden, so the
-     * anchor falls back to the SYSTEM label's left edge, vertically centred on the
-     * header, and never floats. Mapped into surface-local space so the host can
-     * offset it by the surface origin.
-     */
     readonly property point soulPoint: {
         void root.width;
         void root.height;
@@ -244,16 +217,9 @@ PillSurface {
             }
         }
 
-        /**
-         * The big value owns the dial's exact centre so it reads as the focal
-         * number whatever its width, with the label and sub line stacked
-         * directly beneath it; centring the value rather than the whole column
-         * means a one- or three-digit value never drifts off the eye line.
-         */
         Row {
             id: bigRow
             anchors.centerIn: parent
-            /** Ring gap is at the bottom, so its optical middle sits above the hole centre; lift the value there. */
             anchors.verticalCenterOffset: -12 * root.s
             spacing: 1 * root.s
 
@@ -498,7 +464,6 @@ PillSurface {
 
         Item { width: 1; height: 13 * root.s }
 
-        // Speed test
         Rectangle {
             id: speedBox
             width: parent.width
@@ -519,7 +484,6 @@ PillSurface {
                     width: parent.width
                     spacing: 0
 
-                    // Download
                     Column {
                         width: parent.width / 4
                         spacing: 3 * root.s
@@ -543,7 +507,6 @@ PillSurface {
                         }
                     }
 
-                    // Ping
                     Column {
                         width: parent.width / 4
                         spacing: 3 * root.s
@@ -567,7 +530,6 @@ PillSurface {
                         }
                     }
 
-                    // Upload
                     Column {
                         width: parent.width / 4
                         spacing: 3 * root.s
@@ -591,7 +553,6 @@ PillSurface {
                         }
                     }
 
-                    // Trigger
                     Rectangle {
                         width: parent.width / 4
                         height: 28 * root.s
@@ -631,10 +592,6 @@ PillSurface {
         }
     }
 
-    /** ------------------------------------------------------------------
-     * Chaldea surface styles: one design component, selected on the
-     * Surface Styles page. The pill's own dials above stay the "default".
-     * ------------------------------------------------------------------ */
     Loader {
         id: designLoader
         anchors.top: parent.top

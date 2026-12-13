@@ -1,14 +1,6 @@
 import QtQuick
 import "../Singletons"
 
-/**
- * Toggle switch: tile bg off, terracotta fill on, cream knob slides on the
- * fast motion token. Shared by the wifi, bluetooth and hotspot controls.
- *
- * `pal` is the host's SettingsPalette; null means the pill's own tokens, which
- * is every pill surface. The dock's settings panel passes the dock's palette, so
- * its switches are the dock's accent and the dock's knob colour.
- */
 Rectangle {
     id: toggle
 

@@ -1,11 +1,6 @@
 import QtQuick
 import ".."
 
-/**
- * Relay — a vertical wordmark on the left, the clock and password field in the
- * middle, and the compound glyph in a bay on the right. Adapted from Chaldea's
- * relay-index study; the media card, wifi and battery stay live.
- */
 Item {
     id: root
 

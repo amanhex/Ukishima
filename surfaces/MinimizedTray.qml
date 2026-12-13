@@ -7,10 +7,6 @@ import "../Singletons"
 import "../components"
 import "../lib/apps.js" as Apps
 
-/**
- * Row of icon buttons for windows parked on Hyprland's `special:minimized`
- * workspace (Super+M). Clicking one moves it back to the focused workspace.
- */
 Row {
     id: root
 
@@ -18,11 +14,6 @@ Row {
     property string screenName: ""
     spacing: 8 * s
 
-    /**
-     * Resolve the workspace id to restore into: the active workspace of the
-     * monitor this pill lives on, so a window reappears on the screen the user
-     * clicked, falling back to the focused workspace.
-     */
     function restoreWorkspace() {
         var ms = Hyprland.monitors.values;
         for (var i = 0; i < ms.length; i++)
@@ -31,11 +22,6 @@ Row {
         return Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1;
     }
 
-    /**
-     * Only Hyprland has `special:minimized`, and the tray is still created on
-     * every compositor. Gate the Hyprland read on the capability so niri does
-     * not touch the Hyprland service just to discover an empty list.
-     */
     readonly property var items: {
         if (!Wm.caps.minimizable)
             return [];
@@ -50,11 +36,6 @@ Row {
     }
     readonly property int count: items.length
 
-    /**
-     * Resolve an icon source for a toplevel by matching its window class to a
-     * desktop entry id (the class often differs from the icon-theme name), with
-     * a direct icon-theme lookup as fallback.
-     */
     function iconFor(t) {
         var cls = (t && t.lastIpcObject && t.lastIpcObject.class) ? t.lastIpcObject.class
             : (t && t.wayland && t.wayland.appId ? t.wayland.appId : "");
@@ -65,7 +46,6 @@ Row {
         return root.iconSourceFor(cls);
     }
 
-    /** Only names the icon theme resolves load without warning; otherwise empty. */
     function iconSourceFor(name) {
         if (!name || name.length === 0)
             return "";

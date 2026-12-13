@@ -8,22 +8,6 @@ import "../components"
 import "../lib/fuzzy.js" as Fuzzy
 import "../lib/apps.js" as Apps
 
-/**
- * 起 DOCK APP LAUNCHER: a wofi-style application menu that rises out of the dock.
- *
- * It is a DockPanel like every other dock page, so it inherits the dock's
- * backdrop, palette and intro slide instead of painting its own window. Two view
- * modes share one ranked result set, switched from the header seg:
- *
- *   - "list" (default): one wofi row per app — icon, name, generic description —
- *     with the pinned apps drawn first under a PINNED caption and the rest under
- *     ALL. Captions live inside the boundary rows, so a row index is always a
- *     result index and the keyboard walk needs no separate mapping.
- *   - "grid": the same results as a two-column tile grid, for pointing.
- *
- * Enter launches the focused app and closes. Right-click pins or unpins, exactly
- * as the app list in DOCK SETTINGS does, so the dock's order is edited from either.
- */
 DockPanel {
     id: root
     Keys.onEscapePressed: (e) => {
@@ -33,33 +17,20 @@ DockPanel {
 
     backSurface: ""
     implicitHeight: col.implicitHeight + (root.padTop + root.padBottom) * root.s
-    /** Wider than a settings page: a two-column grid needs the room. */
     implicitWidth: 460 * root.s
 
     property string query: ""
     property int focusIndex: 0
-    /** "list" or "grid". */
     property string view: "list"
 
     readonly property var allEntries: Apps.visibleApps(DesktopEntries.applications.values)
 
-    /**
-     * The dock's real pin order: each pin resolved against the installed entries,
-     * unresolvable ones dropped. A pin whose app was uninstalled still holds a
-     * slot in DockPins.pins but contributes no row, so the dock's order is this
-     * and NOT the raw array (the same contract DOCK APPS uses).
-     */
     readonly property var dockPins: Apps.resolvePins(root.allEntries, DockPins.pins)
 
     function isPinned(id) {
         return !!id && root.dockPins.indexOf(id) >= 0;
     }
 
-    /**
-     * Pinned first, each group keeping the fuzzy ranking's own order. Split rather
-     * than sorted into one list so the list view can caption the two runs; the grid
-     * just concatenates them back.
-     */
     readonly property var ranked: Fuzzy.rank(root.allEntries, root.query, {})
     readonly property var pinnedRows: {
         var out = [];
@@ -78,15 +49,12 @@ DockPanel {
                 out.push(root.ranked[i]);
         return out;
     }
-    /** The flat order both views draw and the keyboard walks: one entry per row. */
     readonly property var results: root.pinnedRows.concat(root.restRows)
 
     onQueryChanged: root.focusIndex = 0
     onViewChanged: root.focusIndex = 0
     onResultsChanged: if (root.focusIndex >= root.results.length) root.focusIndex = 0
 
-    /** Window position of the last hover event allowed to move the highlight, shared
-     *  by both delegates (see the guard in each MouseArea). */
     property point lastPointer: Qt.point(-1, -1)
 
     function launch(entry) {
@@ -101,7 +69,6 @@ DockPanel {
             root.launch(root.results[root.focusIndex]);
     }
 
-    /** Arrow walk. One column in list mode, two in grid; wraps at every edge. */
     function moveFocus(dx, dy) {
         var n = root.results.length;
         if (n === 0)
@@ -116,14 +83,12 @@ DockPanel {
         if (ny < 0) ny = rows - 1;
         if (ny >= rows) ny = 0;
         root.focusIndex = Math.min(n - 1, ny * cols + nx);
-        /* Bring the new focus into view; Contain scrolls the least it can. */
         if (root.view === "grid")
             grid.positionViewAtIndex(root.focusIndex, GridView.Contain);
         else
             appList.positionViewAtIndex(root.focusIndex, ListView.Contain);
     }
 
-    /** The Loader instantiates this page only when it opens, so this is the open hook. */
     Component.onCompleted: Qt.callLater(function () { search.forceActiveFocus(); })
 
     Column {
@@ -133,8 +98,6 @@ DockPanel {
         anchors.right: parent.right
         spacing: 0
 
-        /* The chevron is the way out: the panel's own header strip is the back
-         * target and backSurface is empty, so a press there closes the launcher. */
         SettingsHeader {
             s: root.s
             pal: root.pal
@@ -145,11 +108,6 @@ DockPanel {
 
         Item { width: 1; height: 6 * root.s }
 
-        /**
-         * Search row: kanji, field, result counter and the list/grid seg. The field
-         * keeps the keyboard, so every navigation key is handled here and the panel's
-         * own row cursor is never involved.
-         */
         Item {
             id: searchRow
             width: parent.width
@@ -255,11 +213,6 @@ DockPanel {
 
         Item { width: 1; height: 8 * root.s }
 
-        /**
-         * One frame for both modes. The list and the grid are the same model in two
-         * layouts, so the frame, the empty-state text and the wheel scroller are
-         * written once and only the delegate swaps.
-         */
         Item {
             id: listFrame
             width: parent.width
@@ -289,11 +242,6 @@ DockPanel {
 
                     readonly property bool pinned: root.isPinned(arow.modelData ? arow.modelData.id : "")
                     readonly property bool focused: root.focusIndex === arow.index
-                    /**
-                     * The caption sits on the row that starts a run: PINNED above the
-                     * first pinned app, ALL above the first unpinned one (only when
-                     * something is actually pinned to separate from).
-                     */
                     readonly property string caption: arow.index === 0 && root.pinnedRows.length > 0
                         ? "PINNED"
                         : (root.pinnedRows.length > 0 && arow.index === root.pinnedRows.length
@@ -331,9 +279,6 @@ DockPanel {
                             hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
-                            /* Rows sliding under a stationary cursor during keyboard
-                             * scrolling repeat the same window point; the guard keeps
-                             * that from stealing the keyboard selection. */
                             onPositionChanged: (m) => {
                                 var g = rowArea.mapToItem(null, m.x, m.y);
                                 if (g.x !== root.lastPointer.x || g.y !== root.lastPointer.y) {
@@ -385,8 +330,6 @@ DockPanel {
                                 if (!arow.modelData || !arow.modelData.icon)
                                     return "";
                                 var ic = arow.modelData.icon;
-                                /* AppImage entries carry an absolute icon path;
-                                 * everything else is a theme name. */
                                 if (ic.indexOf("/") === 0)
                                     return "file://" + ic;
                                 return Quickshell.iconPath(ic, true);
@@ -407,7 +350,6 @@ DockPanel {
                             elide: Text.ElideRight
                         }
 
-                        /** Generic description on the right, wofi-style. */
                         Text {
                             id: desc
                             anchors.right: pinDot.left

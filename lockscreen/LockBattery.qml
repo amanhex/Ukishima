@@ -2,22 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell.Services.UPower
 
-/**
- * Lockscreen battery (top-right): the Tide-style MiniBattery artwork
- * (components/MiniBattery.qml) ported self-contained — the lockscreen runs
- * as a separate process that cannot import Singletons/, components/ or
- * Theme (singletons are per-process), so metrics and the bolt vector are
- * baked here. Colors are baked to match the pill-side widget; keep the
- * geometry and colors in sync by hand: 37x17 body, 6px radius, % centred
- * over the fill, bolt + % overlay while actually charging (hidden once
- * full), green fill, red at or below 20%. `shimmerOn` (driven by
- * LockSurface from the shared flags) runs the shadcn sweep below; the
- * animation stays off when full or unplugged.
- */
 Item {
-    //* Bolt drawn natively in the 10px box (a 24-unit vector would not
-    //* auto-scale inside PathSvg and would clip). Mirrors the "bolt" glyph
-    //* from components/GlyphIcon.qml in stroked style.
 
     id: root
 
@@ -25,13 +10,8 @@ Item {
     readonly property bool present: dev !== null && dev.ready && dev.isLaptopBattery && dev.isPresent
     readonly property int pct: dev ? Math.round(Math.max(0, Math.min(1, dev.percentage)) * 100) : 0
     readonly property int chargeState: dev ? dev.state : UPowerDeviceState.Unknown
-    //* True while current is flowing in: Charging and not yet full. A full
-    //* battery reports FullyCharged (sysfs "Not charging" maps there too),
-    //* and pct >= 100 covers drivers that never leave the Charging state.
     readonly property bool full: root.chargeState === UPowerDeviceState.FullyCharged || root.pct >= 100
     readonly property bool charging: root.chargeState === UPowerDeviceState.Charging && !root.full
-    //* Sweeps the charging overlay; LockSurface drives this from the shared
-    //* flags (batteryShimmer && !reduceMotion).
     property bool shimmerOn: true
     readonly property bool sheenActive: root.charging && root.shimmerOn
     readonly property bool low: root.pct <= 20
@@ -82,10 +62,6 @@ Item {
 
         }
 
-        //* Charging overlay: % + bolt under a shadcn sweep (dim base + bright
-        //* highlight sliding across in a 2s linear loop), ported from the
-        //* lockscreen "Authenticating" sheen. Hidden once full or unplugged;
-        //* the plain % below takes over instead.
         Item {
             id: chargeShimmer
 
@@ -196,9 +172,6 @@ Item {
 
     }
 
-    //* One % + bolt row, instantiated 3x by the sheen below (dim base, faint
-    //* halo copy, bright core copy) so the sliding highlight stays registered
-    //* over the text, exactly like the lockscreen "Authenticating" sheen.
     component ChargeRow: Row {
         property color tint: "#ffffff"
 

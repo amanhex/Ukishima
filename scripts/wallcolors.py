@@ -30,8 +30,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-# All cache lands in the single ukishima folder under the cache dir, resolved the
-# same way the QML side and the thumb scripts do (Dyn reads this file).
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")) / "ukishima"
 
 SURF_NAMES = ["surface", "surface_container_low", "surface_container",
@@ -46,9 +44,6 @@ LIGHT_TEXT = [(0.20, 0.18), (0.10, 0.20), (0.36, 0.14), (0.48, 0.10),
 
 
 def analyze(wallpaper):
-    # Bounded: a wedged magick would hang the caller (the QML Process and
-    # wallpaper.sh both wait on this), and an unbounded child is exactly what
-    # leaves a shell sitting in the process list. Degrades to a neutral palette.
     try:
         out = subprocess.run(
             ["magick", wallpaper, "-alpha", "off", "-resize", "200x200", "-colors", "48",
@@ -82,8 +77,6 @@ def analyze(wallpaper):
 
 
 def matugen(source_hex):
-    # Bounded like magick above; the caller already treats a SubprocessError
-    # (TimeoutExpired included) as "no matugen" and falls back to its own ramp.
     out = subprocess.run(
         ["matugen", "color", "hex", source_hex, "-m", "dark", "-j", "hex"],
         capture_output=True, text=True, check=True, timeout=15,
@@ -213,23 +206,14 @@ def main():
     for key, (lit, st) in zip(TEXT_KEYS, text):
         pill[key] = tint(hue, st, lit)
     if not hue_only:
-        # colors.json is the shared WALLPAPER palette (read by Dyn for the pill's
-        # and the dock's dynamic modes). --hue keeps it untouched so a manual
-        # slider never restyles the other side's dynamic palette.
         (CACHE / "colors.json").write_text(json.dumps(pill, indent=2) + "\n")
     render_fastfetch(pill)
 
     try:
-        # Terminal ramp: a normal light scheme (dark text tiers on the
-        # terminal's OWN background — the background is never overridden, so a
-        # transparent/blurred terminal keeps its configured look). base07
-        # clears ~7:1 and base04 ~4.5:1 against a light background.
         ramp = [(0.93, 0.03), (0.88, 0.03), (0.80, 0.03), (0.70, 0.04),
                 (0.55, 0.05), (0.40, 0.05), (0.25, 0.04), (0.13, 0.03)]
         b = {"base%02x" % i: tint(hue, s, l) for i, (l, s) in enumerate(ramp)}
         b00 = b["base00"]
-        # matugen shapes the 16 ANSI slots from its light variant; a hue-anchored
-        # ramp covers its absence.
         try:
             theme = matugen(tint(hue, sat, 0.45) if chromatic else "#787878")
             ansi = [theme["base16"]["base%02x" % i]["light"]["color"]

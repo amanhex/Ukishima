@@ -3,34 +3,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-/**
- * System-vitals backend for the 系 SYSTEM surface. Polls CPU, memory, swap,
- * network, disk and (when a discrete GPU is present) GPU load, temperature and
- * VRAM, exposing them as live properties the surface binds to. The cheap /proc
- * and hwmon reads refresh every 500ms while the surface is open (1s in the
- * ambient waybar, which only draws CPU/memory/temp); the GPU query and the
- * disk/uptime reads run only while the surface is open, on 1s and 5s cadences.
- * Opening the surface primes all of them at once so the dials populate
- * immediately.
- *
- * CPU load is a two-sample delta of /proc/stat (busy vs total jiffies); network
- * rates are a two-sample delta of /proc/net/dev summed over every interface but
- * loopback, divided by the fast interval. CPU temperature resolves once to the
- * most accurate hwmon sensor available: AMD Tdie, else Intel "Package id 0",
- * else AMD Tctl, else the first temp1_input. The GPU path resolves once to
- * nvidia (nvidia-smi), AMD (sysfs gpu_busy_percent) or none; an Intel-only or
- * GPU-less machine reports `hasGpu` false so the surface drops to two dials and
- * hides the VRAM cell. Disk is the root filesystem's used percent.
- */
 Singleton {
     id: root
 
     property bool open: false
-    /**
-     * Keep polling for a surface that is always on screen, like the waybar
-     * display's load cluster. `open` remains the SYSTEM surface's own gate, so
-     * closing that surface never stops an ambient bar from refreshing.
-     */
     property bool ambient: false
 
     property int cpu: 0
@@ -56,15 +32,9 @@ Singleton {
     property int diskPct: 0
     property string uptime: ""
 
-    /**
-     * Which dials and stat cells this machine should show. Exposed here so the
-     * default surface and every Chaldea-style design read the same list, and a
-     * GPU-less machine drops the same items in all of them.
-     */
     readonly property var dialKeys: hasGpu ? ["cpu", "gpu", "mem"] : ["cpu", "mem"]
     readonly property var cellKeys: hasVram ? ["net", "disk", "swap", "vram"] : ["net", "disk", "swap"]
 
-    /** Dial formatting shared by the designs (CPU/GPU percent, memory GB). */
     function dialValue(key) {
         return key === "cpu" ? cpu : key === "gpu" ? gpu : memPct;
     }
@@ -82,7 +52,6 @@ Singleton {
         return "/ " + memTotalGb.toFixed(0) + " GB";
     }
 
-    /** Stat-cell formatting shared by the designs. */
     function statLabel(key) {
         return key === "net" ? "Net · MB/s"
             : key === "disk" ? "Disk · %"
@@ -94,7 +63,6 @@ Singleton {
             : key === "swap" ? swapUsedGb.toFixed(1)
             : vramUsedGb.toFixed(1) + " / " + vramTotalGb.toFixed(0);
     }
-    /** Percentage for a stat's bar, or -1 when the source has no usable total. */
     function statPct(key) {
         if (key === "disk")
             return diskPct;
@@ -121,8 +89,6 @@ Singleton {
         prevRx = 0;
         prevNetTime = 0;
         fastProc.running = true;
-        /* An ambient waybar only draws CPU/memory/temp, so the GPU and
-           disk/uptime polls are primed only for the SYSTEM surface itself. */
         if (!root.open)
             return;
         if (hasGpu)
@@ -286,8 +252,6 @@ Singleton {
     }
 
     Timer {
-        /* 500ms keeps the SYSTEM surface's dials lively; the ambient waybar only
-           draws integer CPU/temp, so it can refresh at 1s. */
         interval: root.open ? 500 : 1000
         running: root.open || root.ambient
         repeat: true

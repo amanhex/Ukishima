@@ -4,16 +4,11 @@ import QtQuick
 import ".."
 import "../../Singletons"
 
-/**
- * Chaldea "Matrix": every reading becomes a bordered cell with a segmented
- * level bar, laid out two-up like a hardware panel. `host` is SysmonSurface.
- */
 Item {
     id: matrix
 
     property var host: null
     readonly property real s: matrix.host ? matrix.host.s : 1
-    /** The surface's own margins are the outer padding; designs add none. */
     readonly property real pad: 0
     readonly property color accent: Theme.vermLit
     readonly property color line: Theme.border

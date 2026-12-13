@@ -4,16 +4,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 
-/**
- * Laptop-battery state for the pill, sourced from UPower's display device and
- * gated so a desktop without a battery reports `present` false (the hover
- * cluster and 蓄 surface stay hidden). Exposes percentage, charge state, a
- * signed draw/charge wattage, capacity and optional health, plus a formatted
- * time-to-empty/full string. `low` flags a discharging battery at or below 20%.
- * With UPower lacking cycle counts and design energy, those two are read from
- * /sys/class/power_supply (BAT* or battery) so the surface can show charge
- * cycles and a design-derived health even when UPower's own health is missing.
- */
 
 Singleton {
     id: root
@@ -21,10 +11,6 @@ Singleton {
     readonly property var dev: UPower.displayDevice
 
     readonly property bool present: dev !== null && dev.ready && dev.isLaptopBattery && dev.isPresent
-    // Untyped on purpose: during a config reload the UPower device can be torn
-    // down mid-read, and a typed binding then assigns undefined and logs a
-    // false alarm. `var` takes undefined quietly; the values are numbers/bools
-    // in normal operation.
     readonly property var frac: dev ? Math.max(0, Math.min(1, dev.percentage)) : 0
     readonly property int pct: Math.round(frac * 100)
     readonly property int state: dev ? dev.state : UPowerDeviceState.Unknown
@@ -38,34 +24,10 @@ Singleton {
         : (discharging ? -dev.changeRate : (charging ? dev.changeRate : 0))
     readonly property real capacityWh: dev ? dev.energyCapacity : 0
 
-    /**
-     * Power profile, backed by power-profiles-daemon through Quickshell's own
-     * PowerProfiles service — no extra process spawned. Mirrors the
-     * performance/balanced/power-saver states the old waybar
-     * powerprofile.sh / powerprofile-toggle.sh scripts cycled through, minus
-     * the shell round-trip. `hasPerformance` gates offering Performance in
-     * the UI, since power-profiles-daemon rejects setting it when the
-     * hardware has no such profile (desktops, some laptops on battery-only
-     * firmware).
-     *
-     * The service is a one-shot connect: Quickshell constructs its
-     * PowerProfiles singleton on the first property access and, if D-Bus
-     * activation fails then (a masked daemon), never retries — the entire
-     * process is left with a dead connection. So the singleton is only
-     * touched once `_attachPP` runs, which the daemon probe does only when it
-     * reports "active". The first access then binds to the live daemon and
-     * the picker works in-process — no shell reload or restart needed after
-     * an in-surface enable.
-     */
     property int profile: PowerProfile.Balanced
-    //* No powerSaver/performance booleans beside this: the picker passes
-    //* `profile` straight to SettingsSeg, which matches it against the
-    //* PowerProfile values in its own options list. Nothing read them.
     property bool hasPerformance: true
     property bool _ppAttached: false
 
-    /** First PowerProfiles access. Caller guarantees the daemon is active,
-     *  so the singleton binds and mirrors into our plain properties. */
     function _attachPP() {
         if (root._ppAttached)
             return;
@@ -86,10 +48,6 @@ Singleton {
         root.profile = p;
     }
 
-    /** power-profiles-daemon reachability, probed once at startup and again
-     *  after an in-surface enable. "active" is the only usable state; "masked"
-     *  / "inactive" mean the unit exists but won't start; "missing" means the
-     *  unit file itself is absent. */
     readonly property string daemonState: root._daemonState
     readonly property bool daemonReady: root._daemonState === "active"
     readonly property bool enabling: root._enabling
@@ -100,9 +58,6 @@ Singleton {
         daemonProbe.running = true;
     }
 
-    /** Prompt the user (pkexec → polkit) to unmask and start the daemon.
-     *  No-ops when the unit isn't installed or its state is unknown — there
-     *  is nothing to unmask/start, only the "not installed" note shows. */
     function enableDaemon() {
         if (root._enabling)
             return;
@@ -112,7 +67,6 @@ Singleton {
         daemonEnable.running = true;
     }
 
-    /** Factory full-charge energy in Wh from sysfs; -1 when unreadable. */
     readonly property real energyFullDesign: root._energyFullDesign
     readonly property bool designSupported: root.energyFullDesign > 0
 
@@ -142,7 +96,6 @@ Singleton {
         daemonProbe.running = true;
     }
 
-    /** Resolve which sysfs node is the battery, then read its health fields. */
     Process {
         id: findProc
         command: ["sh", "-c",
@@ -173,10 +126,6 @@ Singleton {
         }
     }
 
-    /** One-shot daemon reachability probe: is-active + is-enabled tell masked,
-     *  disabled and installed-apart states apart. Re-run via checkDaemon() after
-     *  an enable, so the surface flips to the live picker the moment the daemon
-     *  answers. */
     Process {
         id: daemonProbe
         command: ["sh", "-c",
@@ -199,11 +148,6 @@ Singleton {
         }
     }
 
-    /** Elevate for the unmask+enable. pkexec shows the polkit auth dialog; on
-     *  exit (accepted or cancelled) re-probe so the UI reflects reality. A
-     *  successful enable flips the probe to "active", whereupon the probe
-     *  attaches the PowerProfiles singleton (`_attachPP`) — the first such
-     *  access, so it binds to the now-live daemon. */
     Process {
         id: daemonEnable
         command: ["pkexec", "sh", "-c",

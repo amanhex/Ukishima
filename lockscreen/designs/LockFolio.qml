@@ -1,10 +1,6 @@
 import QtQuick
 import ".."
 
-/**
- * Folio — a typographic title block, a centred glyph bay and the login column
- * on the right. Adapted from Chaldea's type-folio study.
- */
 Item {
     id: root
 

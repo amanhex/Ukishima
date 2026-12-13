@@ -2,14 +2,6 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell.Networking
 
-/**
- * Lockscreen wifi (top-left): the hand-drawn wifi glyph
- * (components/WifiGlyph.qml) ported self-contained — the lockscreen runs
- * as a separate process that cannot import Singletons/, components/ or
- * Theme (singletons are per-process), so colors are baked to white.
- * Keep the paths in sync with WifiGlyph by hand: three arcs + dot in
- * 24x24 space, lit-arc count from signal strength, slash when off.
- */
 Item {
     id: root
 

@@ -5,43 +5,6 @@ import QtQuick.Effects
 import "../Singletons"
 import "../components"
 
-/**
- * The transient centred picker. A faint scrim drops over the whole screen and a
- * card sits in the middle; picking an option closes it on the spot, and a
- * press on the scrim closes it without choosing. It draws the `Selector`
- * singleton's state and is hosted by the overlay window, so the page that
- * opened it never has to grow to hold it.
- *
- * What the card is choosing is always stated at the top: the centring costs the
- * context the old inline menu borrowed from the row it hung under, and the title
- * pays it back. Every choice then reads as one thing — the applied value in the
- * flame ink with a tick, the option the pointer or keyboard sits on wearing the
- * card's only fill — so two options can never both look chosen, and that is
- * structural: no option paints a fill of its own. The type is the same measure
- * as the settings rows that open them (a 12.5px label, a 26px glyph), so the card
- * reads as that page turned up, not as a cramped menu bolted to the middle of the
- * screen. What the rows open is a *surface*, so the card is lit from the top
- * like the rest of the shell's glass, the title band closes on the accent rather
- * than a grey hairline, each glyph sits on a raised plate, and the key hints wear
- * the key caps they name.
- *
- * The card is paper, and things happen to the paper:
- *
- *  - the fill under the cursor is a single rectangle that *travels* between
- *    options (tile to tile), so the eye follows the highlight instead of
- *    re-reading the list;
- *  - a dot grid in the paper lights up around whatever is being pointed at —
- *    the pointer when it is over the card, the keyboard's line when it is not;
- *  - one pass of light crosses the paper as the card lands, so the card reads as
- *    placed down rather than faded in.
- *
- * Options are always tiles in a single row, under a footer that names the keys,
- * this being the one surface in the shell driven entirely from the keyboard. One
- * row rather than a grid, so the reading order is the walk order and every arrow
- * key means the same thing. When the row outgrows the card's width cap it
- * scrolls sideways instead of folding onto a second line, so the card keeps its
- * height and the tiles keep their order.
- */
 Item {
     id: root
 
@@ -62,19 +25,11 @@ Item {
         }
     }
 
-    /** One row of tiles, never a grid: the walk order is then the reading order,
-     * so all four arrow keys keep meaning the same thing. */
     readonly property int tileCols: Math.max(1, Selector.options.length)
     readonly property real tileGap: 8 * root.s
 
-    /** How wide a tile wants to be. Four across only clears the card's width cap
-     * at a narrower measure than two or three across do. Tiles stretch to fill
-     * the row, so this is a floor, not the final width. */
     readonly property real tileW: Selector.options.length >= 4 ? 96 * root.s : 130 * root.s
 
-    /** The row's natural measure, which the card reads to size itself. When
-     * that would clear the card's cap the row is laid out at this width and
-     * `tileFlick` scrolls; otherwise it stretches to the card. */
     readonly property real tileRowW: root.tileCols * root.tileW + (root.tileCols - 1) * root.tileGap
 
     Rectangle {
@@ -97,7 +52,6 @@ Item {
         readonly property real pad: 16 * root.s
         readonly property real maxW: Math.min(root.width - 80 * root.s, 440 * root.s)
 
-        /** The legacy panel: the exact pre-glass fill, top-lit. */
         readonly property Gradient panel: Gradient {
             orientation: Gradient.Vertical
             GradientStop { position: 0.0; color: Theme.cardTop }
@@ -107,42 +61,24 @@ Item {
         readonly property real naturalW: Math.max(Math.max(header.visible ? header.implicitWidth : 0, optionsW),
                                                   hintRow.implicitWidth) + 2 * pad
 
-        /** One tile's measure. Tall enough that a 26px glyph over a label sits
-         * in it with air, and that a bare number still reads as a panel. */
         readonly property real tileH: 94 * root.s
 
-        /** The paper's weave. */
         readonly property real gridStep: 26 * root.s
         readonly property int gridCols: Math.max(1, Math.floor((width - 2 * pad) / gridStep) + 1)
         readonly property int gridRows: Math.max(1, Math.floor((height - 2 * pad) / gridStep) + 1)
 
-        /** Where the light is, in card coordinates: the pointer while it is over
-         * the card, otherwise the centre of the line the keyboard sits on, so
-         * the paper answers the keyboard too. */
         property real px: 0
         property real py: 0
         property bool pointerIn: false
 
-        /** Whether the pointer has even told us where it is. The card can open
-         * with the pointer already sitting on it (and over padding, where no
-         * option fires), so until a hit area reports a position the light stays
-         * on the keyboard's line rather than jumping to the top corner. */
         property bool pointerSeen: false
 
-        /** The line the keyboard sits on, as the card sees it. The sums are the
-         * whole point: each term is a property read, so the light re-aims after
-         * a keyboard move or a sideways scroll. `mapToItem` would be shorter and
-         * silently wrong — it does its reading in C++, which the binding engine
-         * does not capture. */
         function cursorCentre() {
             const c = tileCursor;
             return Qt.point(col.x + tileStage.x + c.x - tileFlick.contentX + c.width / 2,
                             card.cursorTop() + card.cursorH() / 2);
         }
 
-        /** The travelling line's own top and height in card coordinates. The
-         * light in the paper rides this line, so it is asked for the same way
-         * wherever it is needed. */
         function cursorTop() {
             return col.y + tileStage.y + tileCursor.y;
         }
@@ -154,10 +90,6 @@ Item {
         readonly property point light: (card.pointerIn && card.pointerSeen)
                                        ? Qt.point(card.px, card.py) : cursorCentre()
 
-        /** The pointer, in card coordinates, as reported by whichever option it
-         * is over. A `HoverHandler` only ever tells this shell *that* something
-         * is hovered (`hovered`), never where; the option hit areas are already
-         * the thing that moves the cursor, so they carry the position too. */
         function pointAt(hit) {
             const p = hit.mapToItem(card, hit.mouseX, hit.mouseY);
             card.px = p.x;
@@ -165,9 +97,6 @@ Item {
             card.pointerSeen = true;
         }
 
-        /** The travelling pill only starts moving once the card is up: on open
-         * the highlight is simply already on the value, no slide across the
-         * list. */
         property bool ready: false
 
         anchors.centerIn: parent
@@ -175,17 +104,9 @@ Item {
         height: col.implicitHeight + 2 * pad
         radius: 16 * root.s
 
-        /**
-         * The card's own fill is the legacy panel, and only that. In glass
-         * mode the translucent slab below is the face: a painted card — or a
-         * Rectangle's default white — would show straight through it and the
-         * picker would read as a flat block instead of glass.
-         */
         color: "transparent"
         gradient: Flags.glass ? null : card.panel
 
-        /** Glass when transparency mode is on — the same material as the media
-         * card: see-through, with a veil so the copy keeps its contrast. */
         LiquidGlass {
             id: glassBg
             anchors.fill: parent
@@ -224,13 +145,10 @@ Item {
             onHoveredChanged: {
                 card.pointerIn = cardHover.hovered;
                 if (!cardHover.hovered)
-                    card.pointerSeen = false; // a stale spot is worse than none
+                    card.pointerSeen = false;
             }
         }
 
-        /** For looks: the weave breathes while the card is up, so the paper is
-         * alive between keypresses. It only ever dips — the peak is the sheen it
-         * already was, never a texture over the words. */
         property real twinkle: 1
 
         SequentialAnimation on twinkle {
@@ -240,9 +158,6 @@ Item {
             NumberAnimation { from: 0.62; to: 1.0; duration: 2600; easing.type: Easing.InOutSine }
         }
 
-        /** The dot grid: invisible except where the light is. Peak opacity is
-         * low on purpose — it is a sheen on the paper, never a texture over the
-         * words. */
         Item {
             id: paper
 
@@ -250,8 +165,6 @@ Item {
             clip: true
             visible: !Flags.glass
 
-            /** The rim: the paper catches the light along its top edge, and the
-             * light runs out before the corners, which are round. */
             Rectangle {
                 width: parent.width - 30 * root.s
                 height: 1
@@ -265,8 +178,6 @@ Item {
                 }
             }
 
-            /** Registration marks in the four corners: for looks, and they frame
-             * the paper without adding a second border round the card. */
             Repeater {
                 model: 4
 
@@ -328,9 +239,6 @@ Item {
                 }
             }
 
-            /** One pass of light across the paper as the card lands: the card is
-             * placed down, not faded in. Runs on every open (`onActiveChanged`),
-             * since this instance is built once and lives for the session. */
             Rectangle {
                 id: sweep
 
@@ -375,10 +283,6 @@ Item {
                 font.letterSpacing: 1.4 * root.s
             }
 
-            /** The band under the title, so the card reads as a titled panel
-             * rather than a loose list of words — and it is drawn in the accent,
-             * fading out at both ends, which is the card's one mark of ink above
-             * the list. */
             Item {
                 visible: header.visible
                 width: parent.width
@@ -412,22 +316,12 @@ Item {
                 }
             }
 
-            /** One row of tiles, the applied one ticked. The fill lives in
-             * `tileCursor` behind them and morphs from tile to tile; a tile
-             * never fills itself, so two options can never both look chosen.
-             * A row wider than the card scrolls sideways rather than wrapping,
-             * so the card's height never depends on how long the list is. */
             Item {
                 id: tileStage
 
                 width: parent.width
                 height: tileRow.height
 
-                /** Bring the keyboard's line back into view. The arrows can walk
-                 * past the card's edge, and a highlight nobody can see is the
-                 * same as no highlight. The walk is arithmetic rather than a
-                 * delegate lookup: when the row scrolls, every tile is exactly
-                 * `tileW` wide, so this is right even before the first polish. */
                 function reveal() {
                     const max = Math.max(0, tileFlick.contentWidth - tileFlick.width);
                     if (max <= 0) {
@@ -455,8 +349,6 @@ Item {
                     flickableDirection: Flickable.HorizontalFlick
                     boundsBehavior: Flickable.StopAtBounds
 
-                    /** The card's final width can land a frame after the open,
-                     * so re-aim while the intro is still settling. */
                     onWidthChanged: if (root.active && !card.ready) tileStage.reveal()
                     onContentWidthChanged: if (root.active && !card.ready) tileStage.reveal()
 
@@ -474,8 +366,6 @@ Item {
                         radius: 13 * root.s
                         color: "transparent"
 
-                        /** Lit from the top like the card it sits in, so the fill has
-                         * body instead of being a flat wash. */
                         gradient: Gradient {
                             orientation: Gradient.Vertical
                             GradientStop { position: 0.0; color: Qt.alpha(Theme.vermLit, 0.20) }
@@ -527,12 +417,6 @@ Item {
                                 color: "transparent"
                                 border.width: 0
 
-                                /** The glyph on a raised plate over the name — the
-                                 * plate is what makes a tile read as a button and
-                                 * not as an outlined box. An option with no glyph of
-                                 * its own is just its name, set large and centred:
-                                 * a bare "100%" then fills a panel instead of
-                                 * floating in an empty one. */
                                 Item {
                                     id: tileBody
 
@@ -577,9 +461,6 @@ Item {
                                     }
                                 }
 
-                                /** The tick keeps saying *value* while the fill says
-                                 * *cursor*, which is the whole reason both can be
-                                 * seen at once. */
                                 GlyphIcon {
                                     anchors.top: parent.top
                                     anchors.right: parent.right
@@ -591,8 +472,6 @@ Item {
                                     color: Theme.vermLit
                                     stroke: 2.2
 
-                                    /** The tick arrives with the card, a beat after
-                                     * the tiles do. */
                                     scale: root.active ? 1 : 0.55
                                     Behavior on scale { NumberAnimation { duration: Motion.pillFast; easing.type: Easing.OutBack } }
                                 }
@@ -611,9 +490,6 @@ Item {
                                     onClicked: Selector.pick(tile.modelData.value)
                                 }
 
-                                /** A tiny floor shine along the top of the plate: does
-                                 * nothing to selection logic, but sells the button
-                                 * surface. */
                                 Rectangle {
                                     anchors.top: parent.top
                                     anchors.left: tile.width < 120 * root.s ? parent.left : tileBody.left
@@ -633,9 +509,6 @@ Item {
                         }
                     }
 
-                    /** An aim mark riding three pixels outside the fill, so the
-                     * travelling highlight has an outline to land in. It reads the
-                     * fill's own animated geometry, so it travels with it. */
                     Rectangle {
                         visible: tileCursor.target !== null
                         x: tileCursor.x - 3 * root.s
@@ -649,10 +522,6 @@ Item {
                     }
                 }
 
-                /** Wheel-to-row bridge on the layer-shell overlay, where the
-                 * native handler is unreliable — the same bridge the vertical
-                 * scrollers use. Sits above the tiles and takes no buttons, so
-                 * hover and clicks still reach them. */
                 WheelScroller {
                     anchors.fill: parent
                     s: root.s
@@ -664,8 +533,6 @@ Item {
                 readonly property bool moreLeft: tileFlick.contentX > 0.5
                 readonly property bool moreRight: tileFlick.contentX < scrollMax - 0.5
 
-                /** Page the row and carry the keyboard's line with it, so Enter
-                 * still picks what the eye is on. */
                 function page(dir) {
                     const n = Selector.options.length;
                     if (n === 0)
@@ -675,9 +542,6 @@ Item {
                     reveal();
                 }
 
-                /** The row has more either side: say so with a chevron that is
-                 * also the pointer's next page, since a row that scrolls under a
-                 * card gives no other hint that it does. */
                 Rectangle {
                     visible: tileStage.moreLeft
                     x: -9 * root.s
@@ -736,9 +600,6 @@ Item {
                 }
             }
 
-            /** The keys, said where a short list leaves room. This card is the
-             * one surface in the shell driven entirely from the keyboard, so it
-             * says how — and each hint wears the key cap it names. */
             Item {
                 width: parent.width
                 height: hintRow.implicitHeight
@@ -859,7 +720,6 @@ Item {
         }
     }
 
-    /** One 600ms pass of the light, restarted on each open. */
     NumberAnimation {
         id: sweepRun
 
