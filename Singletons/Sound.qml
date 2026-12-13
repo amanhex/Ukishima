@@ -485,7 +485,7 @@ Singleton {
     Timer {
         interval: 1000
         repeat: true
-        running: true
+        running: root.eq
         onTriggered: {
             if (!root.eq || root.filterNode) {
                 root.misses = 0;

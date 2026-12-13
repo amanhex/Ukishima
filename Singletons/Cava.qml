@@ -47,14 +47,11 @@ Singleton {
                     if (v > peak)
                         peak = v;
                 }
-                const flat = peak <= 0.001 && !root.active;
-                let moved = flat;
-                if (!moved) {
-                    for (let i = 0; i < root.bars; i++) {
-                        if (Math.abs(out[i] - (root.levels[i] || 0)) > 0.015) {
-                            moved = true;
-                            break;
-                        }
+                let moved = false;
+                for (let i = 0; i < root.bars; i++) {
+                    if (Math.abs(out[i] - (root.levels[i] || 0)) > 0.015) {
+                        moved = true;
+                        break;
                     }
                 }
                 if (moved)
