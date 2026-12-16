@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import Quickshell.Networking
+import "../components"
 
 Item {
     id: root
@@ -9,6 +10,10 @@ Item {
     readonly property var wifiDev: netDevices.find(function(d) {
         return d && d.type === DeviceType.Wifi;
     }) || null
+    readonly property var wiredDev: netDevices.find(function(d) {
+        return d && d.type === DeviceType.Wired;
+    }) || null
+    readonly property bool wiredOn: wiredDev ? wiredDev.connected === true : false
     readonly property bool wifiOn: (typeof Networking !== "undefined" && Networking) ? Networking.wifiEnabled : false
     readonly property var wifiNets: (root.wifiDev && root.wifiDev.networks) ? root.wifiDev.networks.values : []
     readonly property var wifiActive: root.wifiNets.find(function(n) {
@@ -22,15 +27,27 @@ Item {
     readonly property real glyphX: arcs.boundingRect.width > 0 ? root.width / 2 - (arcs.boundingRect.x + arcs.boundingRect.width / 2) * root.u : (root.width - 24 * root.u) / 2
     readonly property real glyphY: arcs.boundingRect.height > 0 ? root.height / 2 - (arcs.boundingRect.y + arcs.boundingRect.height / 2) * root.u : (root.height - 24 * root.u) / 2
 
-    visible: root.wifiDev !== null
+    visible: root.wifiDev !== null || root.wiredDev !== null
     implicitWidth: 20
     implicitHeight: 20
     opacity: 0.9
     Accessible.role: Accessible.StaticText
-    Accessible.name: !root.wifiOn ? "Wifi off" : (root.wifiActive ? "Wifi connected" : "Wifi on")
+    Accessible.name: root.wifiDev !== null
+        ? (!root.wifiOn ? "Wifi off" : (root.wifiActive ? "Wifi connected" : "Wifi on"))
+        : (root.wiredOn ? "Ethernet connected" : "Ethernet disconnected")
+
+    GlyphIcon {
+        anchors.fill: parent
+        visible: root.wifiDev === null
+        name: "ethernet"
+        color: root.wiredOn ? "#ffffff" : Qt.rgba(1, 1, 1, 0.35)
+        stroke: 1.7
+    }
 
     Shape {
         id: arcs
+
+        visible: root.wifiDev !== null
 
         width: 24
         height: 24
@@ -96,7 +113,7 @@ Item {
         transformOrigin: Item.TopLeft
         x: root.glyphX
         y: root.glyphY
-        visible: !root.wifiOn
+        visible: root.wifiDev !== null && !root.wifiOn
         antialiasing: true
         preferredRendererType: Shape.CurveRenderer
 

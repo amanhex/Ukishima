@@ -119,6 +119,9 @@ Item {
     readonly property var wifiNets: (wifiDev && wifiDev.networks) ? wifiDev.networks.values : []
     readonly property var wifiActive: wifiNets.find(function(n) { return n && n.connected }) || null
     readonly property real wifiLevel: (wifiActive && wifiActive.signalStrength) || 0
+    readonly property var wiredDev: netDevices.find(function(d) { return d && d.type === DeviceType.Wired }) || null
+    readonly property bool wiredOn: wiredDev ? wiredDev.connected === true : false
+    readonly property bool netDevice: wifiDev !== null || wiredDev !== null
     readonly property var btAdapter: (typeof Bluetooth !== "undefined" && Bluetooth) ? Bluetooth.defaultAdapter : null
     readonly property bool btOn: btAdapter ? btAdapter.enabled === true : false
     readonly property bool surfaceOpen: surface.length > 0
@@ -2141,15 +2144,24 @@ Item {
                     Item {
                         id: wifiModule
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: pill.wifiDev !== null
+                        visible: pill.netDevice
                         width: 15 * pill.s
                         height: 15 * pill.s
 
                         WifiGlyph {
                             anchors.centerIn: parent
+                            visible: pill.wifiDev !== null
                             s: pill.s
                             level: pill.wifiLevel
                             on: pill.wifiOn
+                            stroke: 1.7
+                        }
+
+                        GlyphIcon {
+                            anchors.fill: parent
+                            visible: pill.wifiDev === null
+                            name: "ethernet"
+                            color: pill.wiredOn ? Theme.cream : Qt.alpha(Theme.iconDim, 0.4)
                             stroke: 1.7
                         }
 
@@ -2162,7 +2174,7 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
                                 if (e.button === Qt.RightButton) {
-                                    if (typeof Networking !== "undefined" && Networking)
+                                    if (pill.wifiDev !== null && typeof Networking !== "undefined" && Networking)
                                         Networking.wifiEnabled = !Networking.wifiEnabled;
                                     return;
                                 }
@@ -2530,7 +2542,7 @@ Item {
 
                     Row {
                         id: statusWifi
-                        visible: pill.wifiDev !== null
+                        visible: pill.netDevice
                         anchors.left: parent.left
                         anchors.leftMargin: -statusFace.wifiNudge
                         anchors.verticalCenter: parent.verticalCenter
@@ -2539,8 +2551,17 @@ Item {
                         readonly property int lit: !pill.wifiOn ? 0
                             : (pill.wifiLevel > 0.66 ? 3 : (pill.wifiLevel > 0.33 ? 2 : (pill.wifiLevel > 0 ? 1 : 0)))
 
+                        GlyphIcon {
+                            visible: pill.wifiDev === null
+                            width: 11 * pill.s
+                            height: 11 * pill.s
+                            name: "ethernet"
+                            color: pill.wiredOn ? Theme.cream : Theme.hair
+                            stroke: 1.6
+                        }
+
                         Repeater {
-                            model: 3
+                            model: pill.wifiDev === null ? 0 : 3
 
                             delegate: Item {
                                 required property int index
@@ -2756,21 +2777,30 @@ Item {
 
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: pill.wifiDev !== null || pill.btAdapter !== null || Battery.present
+                    visible: pill.netDevice || pill.btAdapter !== null || Battery.present
                     spacing: 12 * pill.s
 
                     Item {
                         id: wifiIcon
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: pill.wifiDev !== null
+                        visible: pill.netDevice
                         width: 15 * pill.s
                         height: 15 * pill.s
 
                         WifiGlyph {
                             anchors.centerIn: parent
+                            visible: pill.wifiDev !== null
                             s: pill.s
                             level: pill.wifiLevel
                             on: pill.wifiOn
+                            stroke: 1.7
+                        }
+
+                        GlyphIcon {
+                            anchors.fill: parent
+                            visible: pill.wifiDev === null
+                            name: "ethernet"
+                            color: pill.wiredOn ? Theme.iconDim : Qt.alpha(Theme.iconDim, 0.4)
                             stroke: 1.7
                         }
 
@@ -2784,7 +2814,7 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
                                 if (e.button === Qt.RightButton) {
-                                    if (typeof Networking !== "undefined" && Networking)
+                                    if (pill.wifiDev !== null && typeof Networking !== "undefined" && Networking)
                                         Networking.wifiEnabled = !Networking.wifiEnabled;
                                     return;
                                 }

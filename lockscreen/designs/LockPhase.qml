@@ -198,7 +198,7 @@ Item {
             LockWifi {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root.host ? root.host.showWifi && wifiDev !== null : false
+                visible: root.host ? root.host.showWifi : false
             }
 
             LockBattery {

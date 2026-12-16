@@ -321,7 +321,7 @@ Item {
 
                     LockWifi {
                         anchors.centerIn: parent
-                        visible: root.host ? root.host.showWifi && wifiDev !== null : false
+                        visible: root.host ? root.host.showWifi : false
                     }
                 }
 

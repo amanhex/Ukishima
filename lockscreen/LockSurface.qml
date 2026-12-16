@@ -621,7 +621,7 @@ Rectangle {
         anchors.topMargin: 26
         anchors.leftMargin: 28
         opacity: root.stage(120 / root.entranceMs, 320 / root.entranceMs, 0.9) * root.held
-        visible: root.styleLock === "default" && root.showWifi && wifiDev !== null
+        visible: root.styleLock === "default" && root.showWifi
     }
 
     component DotItem: Item {

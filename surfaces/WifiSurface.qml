@@ -20,6 +20,11 @@ PillSurface {
 
     readonly property var devices: (typeof Networking !== "undefined" && Networking && Networking.devices) ? Networking.devices.values : []
     readonly property var wifiDev: devices.find(function(d) { return d && d.type === DeviceType.Wifi }) || null
+    readonly property var wiredDev: devices.find(function(d) { return d && d.type === DeviceType.Wired }) || null
+    readonly property bool wiredOn: wiredDev ? wiredDev.connected === true : false
+    readonly property bool wiredLink: wiredDev ? wiredDev.hasLink === true : false
+    readonly property bool wiredOnly: wifiDev === null && wiredDev !== null
+    readonly property string wiredStatus: wiredOn ? "Connected" : (wiredLink ? "No address" : "No cable")
     readonly property string wifiIface: wifiDev ? (wifiDev.name || "wlan0") : "wlan0"
     readonly property bool wifiOn: (typeof Networking !== "undefined" && Networking) ? Networking.wifiEnabled : false
     readonly property var nets: (wifiDev && wifiDev.networks) ? wifiDev.networks.values : []
@@ -27,8 +32,9 @@ PillSurface {
         return ((b ? b.signalStrength : 0) || 0) - ((a ? a.signalStrength : 0) || 0)
     })
     readonly property var activeNet: nets.find(function(n) { return n && n.connected }) || null
-    readonly property string statusText: !wifiOn ? "Off"
-        : (activeNet ? (activeNet.name || "Connected") : "Not connected")
+    readonly property string statusText: wiredOnly ? wiredStatus
+        : (!wifiOn ? "Off"
+        : (activeNet ? (activeNet.name || "Connected") : "Not connected"))
 
     property var securityMap: ({})
     property var knownProfiles: ({})
@@ -56,7 +62,7 @@ PillSurface {
     property string attemptSsid: ""
     property bool attemptWasKnown: false
 
-    implicitHeight: listFrame.y + listFrame.height
+    implicitHeight: root.wiredOnly ? wiredFrame.y + wiredFrame.height : listFrame.y + listFrame.height
 
     function isSecured(ssid) {
         var sec = securityMap[ssid];
@@ -377,7 +383,7 @@ PillSurface {
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "WIFI"
+                text: root.wiredOnly ? "ETHERNET" : "WIFI"
                 color: Theme.subtle
                 font.family: Theme.font
                 font.pixelSize: 10 * root.s
@@ -389,7 +395,7 @@ PillSurface {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "· " + root.statusText
-                color: root.activeNet ? Theme.vermLit : Theme.faint
+                color: (root.wiredOnly ? root.wiredOn : root.activeNet !== null) ? Theme.vermLit : Theme.faint
                 font.family: Theme.font
                 font.pixelSize: 9.5 * root.s
                 font.weight: Font.Medium
@@ -404,7 +410,7 @@ PillSurface {
 
             Item {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root.wifiOn
+                visible: root.wifiOn && root.wifiDev !== null
                 width: 16 * root.s
                 height: 16 * root.s
 
@@ -439,6 +445,7 @@ PillSurface {
             LinkToggle {
                 s: root.s
                 anchors.verticalCenter: parent.verticalCenter
+                visible: root.wifiDev !== null
                 on: root.wifiOn
                 onToggled: {
                     if (typeof Networking !== "undefined" && Networking)
@@ -459,16 +466,70 @@ PillSurface {
     }
 
     Item {
+        id: wiredFrame
+        anchors.top: divider.bottom
+        anchors.topMargin: 8 * root.s
+        anchors.left: parent.left
+        anchors.right: parent.right
+        visible: root.wiredOnly
+        height: visible ? 34 * root.s : 0
+
+        Row {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 10 * root.s
+
+            GlyphIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 16 * root.s
+                height: 16 * root.s
+                name: "ethernet"
+                color: root.wiredOn ? Theme.vermLit : Theme.faint
+                stroke: 1.7
+            }
+
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2 * root.s
+
+                Text {
+                    text: "Ethernet · " + root.wiredStatus
+                    color: root.wiredOn ? Theme.cream : Theme.subtle
+                    font.family: Theme.font
+                    font.pixelSize: 10.5 * root.s
+                    font.weight: Font.Medium
+                }
+
+                Text {
+                    text: {
+                        if (!root.wiredDev)
+                            return "";
+                        var n = root.wiredDev.name || "eth0";
+                        var a = root.wiredDev.address || "";
+                        var speed = root.wiredDev.linkSpeed > 0 ? (root.wiredDev.linkSpeed + " Mb/s") : "";
+                        return [n, a, speed].filter(function (p) { return p.length > 0; }).join(" · ");
+                    }
+                    color: Theme.faint
+                    font.family: Theme.font
+                    font.pixelSize: 9.5 * root.s
+                    elide: Text.ElideRight
+                    width: root.width - 36 * root.s
+                }
+            }
+        }
+    }
+
+    Item {
         id: listFrame
         anchors.top: divider.bottom
         anchors.topMargin: 8 * root.s
         anchors.left: parent.left
         anchors.right: parent.right
-        height: root.wifiOn ? Math.min(Math.max(netCol.implicitHeight, 26 * root.s), 280 * root.s) : 0
+        height: root.wifiDev !== null && root.wifiOn ? Math.min(Math.max(netCol.implicitHeight, 26 * root.s), 280 * root.s) : 0
 
         Text {
             anchors.centerIn: parent
-            visible: root.wifiOn && root.nets.length === 0
+            visible: root.wifiDev !== null && root.wifiOn && root.nets.length === 0
             text: "Searching networks…"
             color: Theme.faint
             font.family: Theme.font

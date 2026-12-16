@@ -260,7 +260,7 @@ Item {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 24 * root.s
             opacity: root.stage(0.30, 0.58, 1)
-            visible: root.host ? root.host.showWifi && wifiDev !== null : false
+            visible: root.host ? root.host.showWifi : false
         }
 
         LockBattery {
