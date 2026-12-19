@@ -230,7 +230,7 @@
       "pkgAlt": {
         "pacman": ["gaze-bin"]
       },
-      "why": "face unlock on the lockscreen (install Gaze from the Gundu Labs repos, or `gaze-bin` from the AUR on Arch, and enroll with `gaze add-face default`) — the password prompt and fingerprint still work without it"
+      "why": "face unlock on the lockscreen (install Gaze from the Gundu Labs repos, or `gaze-bin` from the AUR on Arch, enable `gazed.service`, and enroll with `gaze add-face default` or `gaze setup`) — the password prompt and fingerprint still work without it"
     }
   ]
 }

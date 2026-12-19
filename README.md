@@ -92,7 +92,7 @@ Choose a backend under **Settings → Lock screen**, then bind `~/.local/share/q
 
 ### Biometric unlock
 
-Fingerprint and face unlock are optional. Ukishima uses its own PAM stacks for them, so you do not need to edit `/etc/pam.d`. The lock-screen toggles only appear when the tool, its PAM module, and an enrollment for your user are present; the lock prompt follows the same probe. The password field always stays available. After three failed biometric attempts in one lock session, both biometric prompts stop and the password is required.
+Fingerprint and face unlock are optional. Ukishima uses its own PAM stacks for them, so you do not need to edit `/etc/pam.d`. The toggles appear only when the Quickshell lockscreen is selected and the tool, its PAM module, and an enrollment for your user are present; the lock prompt follows the same probe. The password field always stays available. After three failed biometric attempts in one lock session, both biometric prompts stop and the password is required.
 
 **Fingerprint (`fprintd`)**
 

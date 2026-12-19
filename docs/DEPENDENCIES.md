@@ -46,8 +46,8 @@ ones you actually want.
 | `fastfetch` | the recoloured system readout (needs `~/.config/fastfetch/config.jsonc.in`) |
 | `pipewire` | the audio EQ — it runs a dedicated filter-chain instance; playback and the mixer work without it |
 | `hypridle` | idle / DPMS lock integration alongside the built-in keep-awake (Hyprland) |
-| `fprintd` | fingerprint unlock on the lockscreen — install, enroll with `fprintd-enroll`, verify with `fprintd-verify`, then enable the lock-screen toggle (see [Biometric unlock](../README.md#biometric-unlock)) |
-| `gaze` (`gaze-bin` on Arch) | face unlock on the lockscreen — install from the Gundu Labs repos or `gaze-bin` from the AUR on Arch (without TPM 2.0 pass `--plaintext-templates` to the installer), enable `gazed.service`, enroll with `gaze add-face default` or `gaze setup`, check with `gaze test`, then enable the lock-screen toggle (see [Biometric unlock](../README.md#biometric-unlock)) |
+| `fprintd` | fingerprint unlock on the lockscreen — install `fprintd` (plus `fprintd-pam` / `libpam-fprintd` if your distro splits the PAM module), enroll with `fprintd-enroll`, verify with `fprintd-verify`, then enable the lock-screen toggle (see [Biometric unlock](../README.md#biometric-unlock)) |
+| `gaze` (`gaze-bin` on Arch) | face unlock on the lockscreen — install from the Gundu Labs repos or `gaze-bin` from the AUR on Arch (without TPM 2.0 pass `--plaintext-templates` to the installer), enable `gazed.service`, enroll with `gaze add-face default` or `gaze setup`, check with `gaze test` and `gaze doctor`, then enable the lock-screen toggle (see [Biometric unlock](../README.md#biometric-unlock)) |
 
 ## Compositor notes
 
