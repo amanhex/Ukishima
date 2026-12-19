@@ -16,19 +16,18 @@ Scope {
     readonly property string userName: pam.user || Quickshell.env("USER") || Quickshell.env("LOGNAME") || ""
     readonly property int maxBioFailures: 3
     readonly property int bioFailures: faceFailures + fingerFailures
-    readonly property bool bioStopped: bioExhausted || bioFailures >= maxBioFailures
-    property bool bioExhausted: false
+    readonly property bool bioStopped: bioFailures >= maxBioFailures
     property bool fingerReady: false
     property bool fingerVerified: false
     property int fingerFailures: 0
     property bool faceReady: false
     property bool faceVerified: false
     property int faceFailures: 0
-    readonly property bool fingerAvailable: flags.lockFingerprint && fingerReady && !bioExhausted
-    readonly property bool fingerScanning: flags.lockFingerprint && fingerReady && !closing && !bioExhausted
+    readonly property bool fingerAvailable: flags.lockFingerprint && fingerReady && !bioStopped
+    readonly property bool fingerScanning: flags.lockFingerprint && fingerReady && !closing && !bioStopped
         && (fingerAttempt.attempting || fingerCooldown.running)
-    readonly property bool faceAvailable: flags.lockFace && faceReady && !bioExhausted
-    readonly property bool faceScanning: flags.lockFace && faceReady && engaged && !closing && !bioExhausted
+    readonly property bool faceAvailable: flags.lockFace && faceReady && !bioStopped
+    readonly property bool faceScanning: flags.lockFace && faceReady && engaged && !closing && !bioStopped
 
     signal unlocked()
     signal failed()
@@ -100,11 +99,7 @@ Scope {
 
         interval: 560
         repeat: false
-        onTriggered: {
-            root.engaged = false;
-            if (root.bioFailures >= root.maxBioFailures)
-                root.bioExhausted = true;
-        }
+        onTriggered: root.engaged = false
     }
 
     Timer {
@@ -112,12 +107,8 @@ Scope {
 
         interval: 560
         repeat: false
-        onTriggered: {
-            if (root.bioFailures >= root.maxBioFailures)
-                root.bioExhausted = true;
-            else if (!root.closing)
-                fingerAttempt.rearm();
-        }
+        onTriggered: if (!root.closing)
+            fingerAttempt.rearm()
     }
 
     component BioAttempt: Scope {

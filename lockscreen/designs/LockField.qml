@@ -11,7 +11,6 @@ Item {
     property color line: "#393630"
     property color ground: "#090909"
     readonly property bool isSharpCapture: root.host ? (root.host.background === "capture" && root.host.blurMax <= 16) : false
-    readonly property real effectiveGroundOpacity: isSharpCapture ? 0.90 : root.groundOpacity
     property real groundOpacity: 0.55
     property bool boxed: false
     property bool showEnter: true

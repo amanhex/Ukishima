@@ -14,7 +14,6 @@ Singleton {
     readonly property string ext: ".md"
 
     property var notes: []
-    readonly property bool any: notes.length > 0
 
     property string currentSlug: ""
     readonly property var current: {

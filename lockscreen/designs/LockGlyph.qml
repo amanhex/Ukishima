@@ -9,7 +9,6 @@ Item {
     property real emphasis: 100
     property var host: null
     readonly property bool isSharpCapture: root.host ? (root.host.background === "capture" && root.host.blurMax <= 16) : false
-    readonly property real effectiveGroundOpacity: isSharpCapture ? 0.88 : root.groundOpacity
     property bool showGround: true
     property color ground: "#090909"
     property real groundOpacity: 0.5
