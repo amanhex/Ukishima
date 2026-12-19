@@ -60,7 +60,7 @@ Item {
 
         anchors.left: parent.left
         anchors.leftMargin: root.pad
-        anchors.right: enter.left
+        anchors.right: faceButton.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         clip: true
@@ -104,6 +104,24 @@ Item {
             font.pixelSize: 11
             font.letterSpacing: 1.4
         }
+    }
+
+    LockFaceButton {
+        id: faceButton
+
+        visible: root.ctx !== null && root.ctx.faceAvailable
+        anchors.right: enter.left
+        anchors.rightMargin: visible ? 8 : 0
+        anchors.verticalCenter: parent.verticalCenter
+        width: visible ? 26 : 0
+        height: 26
+        active: root.ctx !== null && root.ctx.faceScanning
+        ink: root.ink
+        muted: root.muted
+        accent: root.host && root.host.theme ? root.host.theme.accent : root.accent
+        line: root.line
+        onActivated: if (root.ctx)
+            root.ctx.engage()
     }
 
     Item {

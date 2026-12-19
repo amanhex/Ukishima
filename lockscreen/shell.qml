@@ -5,7 +5,7 @@ import Quickshell.Wayland
 ShellRoot {
     id: root
 
-    readonly property int lockOutMs: 260
+    readonly property int lockOutMs: 480
 
     LockContext {
         id: lockContext

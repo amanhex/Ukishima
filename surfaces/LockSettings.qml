@@ -13,6 +13,31 @@ SettingsSurface {
 
     property bool hyprlockAvailable: false
     property bool swaylockAvailable: false
+    property bool fingerprintAvailable: false
+    property bool faceAvailable: false
+
+    Process {
+        id: fingerprintProbe
+
+        running: root.open && root.quickshellLock
+        command: ["sh", "-c",
+            "command -v fprintd-list >/dev/null 2>&1 || exit 1; "
+            + "m=0; for d in /usr/lib/security /usr/lib64/security /lib/security /lib64/security /usr/lib/*/security /lib/*/security; do [ -f \"$d/pam_fprintd.so\" ] && m=1 && break; done; [ \"$m\" = 1 ] || exit 1; "
+            + "fprintd-list \"$(id -un)\" 2>/dev/null | grep -qE 'Fingerprints for user|^ - #'"]
+        onExited: (code) => root.fingerprintAvailable = (code === 0)
+    }
+
+    Process {
+        id: faceProbe
+
+        running: root.open && root.quickshellLock
+        command: ["sh", "-c",
+            "command -v gaze >/dev/null 2>&1 || exit 1; "
+            + "m=0; for d in /usr/lib/security /usr/lib64/security /lib/security /lib64/security /usr/lib/*/security /lib/*/security; do [ -f \"$d/pam_gaze.so\" ] && m=1 && break; done; [ \"$m\" = 1 ] || exit 1; "
+            + "u=$(id -un); "
+            + "gaze list-faces --json --user \"$u\" 2>/dev/null | jq -e '.faces | length > 0' >/dev/null"]
+        onExited: (code) => root.faceAvailable = (code === 0)
+    }
 
     Process {
         id: hyprlockProbe
@@ -118,6 +143,8 @@ SettingsSurface {
 
     readonly property var allRows: [
         { item: methodRow, kind: "seg", vals: root.methodValues, get: function () { return Flags.lockMethod; }, set: function (v) { Flags.lockMethod = v; } },
+        { item: fingerRow, kind: "toggle", get: function () { return Flags.lockFingerprint; }, set: function (v) { Flags.lockFingerprint = v; } },
+        { item: faceRow, kind: "toggle", get: function () { return Flags.lockFace; }, set: function (v) { Flags.lockFace = v; } },
         { item: bgRow, kind: "seg", vals: ["capture", "wallpaper", "solid"], get: function () { return Flags.lockBackground; }, set: function (v) { Flags.lockBackground = v; } },
         { item: blurRow, kind: "seg", vals: [0, 32, 64, 96], get: function () { return Flags.lockBlur; }, set: function (v) { Flags.lockBlur = v; } },
         { item: avatarRow, kind: "toggle", get: function () { return Flags.lockShowAvatar; }, set: function (v) { Flags.lockShowAvatar = v; } },
@@ -166,6 +193,36 @@ SettingsSurface {
             value: root.methodValue
             onChipClicked: methodDrop.open = !methodDrop.open
             onPicked: (v) => Flags.lockMethod = v
+        }
+    }
+
+    SettingsRow {
+        id: fingerRow
+        surface: root
+        name: "Fingerprint unlock"
+        icon: "lock"
+        sub: "Enrolled with fprintd"
+        visible: root.quickshellLock && root.fingerprintAvailable
+
+        LinkToggle {
+            s: root.s
+            on: Flags.lockFingerprint
+            onToggled: Flags.lockFingerprint = !Flags.lockFingerprint
+        }
+    }
+
+    SettingsRow {
+        id: faceRow
+        surface: root
+        name: "Face unlock"
+        icon: "camera"
+        sub: "Enrolled with Gaze"
+        visible: root.quickshellLock && root.faceAvailable
+
+        LinkToggle {
+            s: root.s
+            on: Flags.lockFace
+            onToggled: Flags.lockFace = !Flags.lockFace
         }
     }
 

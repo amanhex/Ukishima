@@ -76,6 +76,7 @@ Rectangle {
 
     property bool captureLogged: false
 
+    readonly property var theme: lockTheme
     readonly property bool fieldInError: context.showFailure
     property bool use12h: false
     property bool batteryShimmerOn: true
@@ -157,6 +158,12 @@ Rectangle {
         } catch (e) {
             return false;
         }
+    }
+
+    LockTheme {
+        id: lockTheme
+        active: context.faceScanning || context.faceVerified
+            || context.fingerScanning || context.fingerVerified
     }
 
     FileView {
@@ -264,8 +271,13 @@ Rectangle {
         }
     }
     readonly property bool closing: context.closing
+    readonly property real s: Math.max(0.55, Math.min(1.35, Math.min(width / 1920, height / 1200)))
     property real release: 0
-    readonly property int releaseMs: 200
+    readonly property int releaseMs: 420
+    readonly property real releaseEase: {
+        const t = Math.max(0, Math.min(1, root.release));
+        return 1 - Math.pow(1 - t, 3);
+    }
 
     onClosingChanged: {
         if (closing)
@@ -373,7 +385,10 @@ Rectangle {
         easing.type: Easing.Linear
     }
 
-    readonly property real held: 1 - Math.max(0, Math.min(1, root.release))
+    readonly property real held: {
+        const t = Math.max(0, Math.min(1, root.release));
+        return 1 - Math.pow(t, 1.5);
+    }
 
     readonly property real backdropHeld: root.composed ? root.held : 0
 
@@ -413,6 +428,16 @@ Rectangle {
         Qt.callLater(() => reportWallpaper("startup"));
     }
 
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+        hoverEnabled: true
+        onEntered: {
+            if (!root.activeFocus && !context.unlockInProgress)
+                root.forceActiveFocus();
+        }
+    }
+
     Item {
         id: bgLayer
 
@@ -428,6 +453,8 @@ Rectangle {
             asynchronous: false
             cache: false
             visible: root.background === "capture" || root.background === "wallpaper"
+                || (root.background === "solid" && root.release > 0)
+            opacity: root.background === "solid" ? root.release : 1
 
             onStatusChanged: {
                 root.reportCapture("grimShot status=" + status);
@@ -472,7 +499,7 @@ Rectangle {
             visible: root.background === "wallpaper"
                 || (root.background === "capture" && grimShot.status !== Image.Ready && !bgShot.hasContent)
             opacity: root.background === "wallpaper" && grimShot.status === Image.Ready
-                ? root.stage(0, 0.45, 1)
+                ? root.stage(0, 0.45, 1) * (1 - root.release)
                 : 1
             property int candidate: 0
             source: root.videoBackdropCandidates[Math.min(wallpaperShot.candidate, root.videoBackdropCandidates.length - 1)]
@@ -547,7 +574,7 @@ Rectangle {
         opacity: root.stage(40 / root.entranceMs, 240 / root.entranceMs, 1) * root.held
 
         transform: Translate {
-            y: -22 * (1 - root.stage(40 / root.entranceMs, 320 / root.entranceMs, 1))
+            y: -22 * (1 - root.stage(40 / root.entranceMs, 320 / root.entranceMs, 1)) - 72 * root.releaseEase
         }
 
         Label {
@@ -609,6 +636,9 @@ Rectangle {
         anchors.topMargin: 26
         anchors.rightMargin: 28
         opacity: root.stage(120 / root.entranceMs, 320 / root.entranceMs, 1) * root.held
+        transform: Translate {
+            y: -72 * root.releaseEase
+        }
         visible: root.styleLock === "default" && root.showBattery && present
         shimmerOn: root.batteryShimmerOn
     }
@@ -621,6 +651,9 @@ Rectangle {
         anchors.topMargin: 26
         anchors.leftMargin: 28
         opacity: root.stage(120 / root.entranceMs, 320 / root.entranceMs, 0.9) * root.held
+        transform: Translate {
+            y: -72 * root.releaseEase
+        }
         visible: root.styleLock === "default" && root.showWifi
     }
 
@@ -709,7 +742,7 @@ Rectangle {
         opacity: root.stage(80 / root.entranceMs, 280 / root.entranceMs, 1) * root.held
 
         transform: Translate {
-            y: 26 * (1 - root.stage(80 / root.entranceMs, 360 / root.entranceMs, 1))
+            y: 26 * (1 - root.stage(80 / root.entranceMs, 360 / root.entranceMs, 1)) - 72 * root.releaseEase
         }
 
         Item {
@@ -934,6 +967,19 @@ Rectangle {
 
                 }
 
+                LockFaceButton {
+                    Layout.preferredWidth: visible ? 26 : 0
+                    Layout.preferredHeight: 26
+                    Layout.alignment: Qt.AlignVCenter
+                    visible: context.faceAvailable
+                    active: context.faceScanning
+                    ink: "#ffffff"
+                    muted: Qt.rgba(1, 1, 1, 0.6)
+                    accent: root.theme.accent
+                    line: Qt.rgba(1, 1, 1, 0.24)
+                    onActivated: context.engage()
+                }
+
                 Item {
                     id: enterButton
 
@@ -1123,13 +1169,48 @@ Rectangle {
         anchors.top: clockCol.bottom
         anchors.topMargin: 28
         opacity: root.stage(120 / root.entranceMs, 320 / root.entranceMs, 1) * root.held
+        transform: Translate {
+            y: -72 * root.releaseEase
+        }
         visible: root.styleLock === "default"
+    }
+
+    LockFaceSurface {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 14 * root.s
+        z: 40
+        s: root.s
+        theme: root.theme
+        available: context.faceAvailable
+        scanning: context.faceScanning
+        verified: context.faceVerified
+        failures: context.faceFailures
+        reduceMotion: root.reduceMotion
+    }
+
+    LockFaceSurface {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 14 * root.s
+        z: 40
+        s: root.s
+        theme: root.theme
+        fingerprint: true
+        available: context.fingerAvailable && !context.faceScanning && !context.faceVerified
+        scanning: context.fingerScanning
+        verified: context.fingerVerified
+        failures: context.fingerFailures
+        reduceMotion: root.reduceMotion
     }
 
     Loader {
         id: designLoader
 
         anchors.fill: parent
+        transform: Translate {
+            y: -72 * root.releaseEase
+        }
         active: root.styleLock !== "default"
         sourceComponent: root.styleLock === "relay" ? relayLock
             : root.styleLock === "folio" ? folioLock
@@ -1156,17 +1237,6 @@ Rectangle {
         running: true
         repeat: true
         onTriggered: {
-            if (!root.activeFocus && !context.unlockInProgress)
-                root.forceActiveFocus();
-
-        }
-    }
-
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.NoButton
-        hoverEnabled: true
-        onEntered: {
             if (!root.activeFocus && !context.unlockInProgress)
                 root.forceActiveFocus();
 

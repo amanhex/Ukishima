@@ -98,6 +98,8 @@ Singleton {
         property alias lockMethod: adapter.lockMethod
         property alias lockAvatarPath: adapter.lockAvatarPath
         property alias lockShowMedia: adapter.lockShowMedia
+        property alias lockFingerprint: adapter.lockFingerprint
+        property alias lockFace: adapter.lockFace
 
     FileView {
         id: file
@@ -201,6 +203,8 @@ Singleton {
             property bool lockShowWifi: true
             property bool lockShowBattery: true
             property bool lockShowMedia: true
+            property bool lockFingerprint: true
+            property bool lockFace: true
             property int lockBlur: 64
             property string lockBackground: "capture"
             property string lockMethod: "hyprlock"

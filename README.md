@@ -90,6 +90,43 @@ Ukishima provides its own lockscreen and can also hand off to an external locker
 
 Choose a backend under **Settings → Lock screen**, then bind `~/.local/share/quickshell/ukishima/scripts/lock.sh` to a shortcut.
 
+### Biometric unlock
+
+Fingerprint and face unlock are optional. Ukishima uses its own PAM stacks for them, so you do not need to edit `/etc/pam.d`. The lock-screen toggles only appear when the tool, its PAM module, and an enrollment for your user are present; the lock prompt follows the same probe. The password field always stays available. After three failed biometric attempts in one lock session, both biometric prompts stop and the password is required.
+
+**Fingerprint (`fprintd`)**
+
+1. Install `fprintd` plus the `pam_fprintd` module if your distro splits it out, and any vendor libfprint driver your sensor needs:
+
+   ```sh
+   # Arch
+   sudo pacman -S fprintd
+   # Fedora
+   sudo dnf install fprintd fprintd-pam
+   # Debian / Ubuntu
+   sudo apt install fprintd libpam-fprintd
+   ```
+
+2. Enroll and test a fingerprint:
+
+   ```sh
+   fprintd-enroll
+   fprintd-verify
+   fprintd-list "$USER"
+   ```
+
+3. `fprintd.service` is normally D-Bus activated; `systemctl status fprintd` should show it running after use.
+4. Enable **Settings → Lock screen → Fingerprint unlock**.
+
+**Face (`gaze`)**
+
+1. Install Gaze from the Gundu Labs repositories, or `gaze-bin` from the AUR on Arch. Without TPM 2.0, pass `--plaintext-templates` to the installer.
+2. Make sure the daemon is running and enabled: `sudo systemctl enable --now gazed.service`.
+3. Enroll a face with `gaze add-face default` (or follow `gaze setup`), then check it with `gaze test` and `gaze doctor`.
+4. Enable **Settings → Lock screen → Face unlock**.
+
+Both probes run at lock time, so finishing enrollment later needs no change in Ukishima; the next lock picks it up.
+
 ## Update
 
 Open **Settings → Update** and choose **Check for Updates**. The updater only works on a clean official `master` checkout: uncommitted changes block it, and any other checkout is refused. When updates are available it fast-forwards and reloads the shell.
