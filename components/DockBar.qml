@@ -218,7 +218,10 @@ Item {
         path: root.usageFile
         blockLoading: true
         atomicWrites: true
+        watchChanges: true
         printErrors: false
+        onFileChanged: reload()
+        onTextChanged: root.refreshItems()
     }
 
     function usageSignature() {
@@ -292,10 +295,15 @@ Item {
 
     Timer {
         id: itemsTimer
-        interval: 120
+        interval: 2000
         repeat: true
         running: Flags.dockEnabled && !root.reclaimed
         onTriggered: root.refreshItems()
+    }
+
+    Connections {
+        target: Wm
+        function onWindowsChanged() { root.refreshItems(); }
     }
 
     Timer {

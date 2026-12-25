@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 
 Singleton {
     id: root
@@ -13,6 +14,28 @@ Singleton {
 
     property bool available: false
     readonly property bool wanted: Flags.musicViz && available
+    readonly property bool hot: root.active || Players.playing
+
+    function syncRun() {
+        if (!root.wanted) {
+            stopLinger.stop();
+            cavaProc.running = false;
+            return;
+        }
+        if (root.hot) {
+            stopLinger.stop();
+            if (!cavaProc.running)
+                cavaProc.running = true;
+        } else if (cavaProc.running && !stopLinger.running) {
+            stopLinger.restart();
+        }
+    }
+
+    function wake() {
+        root.active = true;
+        idle.restart();
+        root.syncRun();
+    }
 
     readonly property string config: "[general]\n"
         + "bars = " + bars + "\nframerate = 30\nautosens = 0\nsensitivity = 5500\n"
@@ -22,8 +45,27 @@ Singleton {
         + "channels = mono\nmono_option = average\n"
         + "[smoothing]\nnoise_reduction = 0.77\n"
 
-    onWantedChanged: cavaProc.running = wanted
-    Component.onCompleted: cavaProc.running = wanted
+    onWantedChanged: root.syncRun()
+    onHotChanged: root.syncRun()
+    Component.onCompleted: root.syncRun()
+
+    PwObjectTracker {
+        objects: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : []
+    }
+
+    PwNodePeakMonitor {
+        id: peaks
+        node: Pipewire.defaultAudioSink
+        enabled: root.wanted && !root.hot && !cavaProc.running
+    }
+
+    Timer {
+        id: probe
+        interval: 250
+        repeat: true
+        running: peaks.enabled
+        onTriggered: if (peaks.peak > 0.005) root.wake()
+    }
 
     Process {
         running: true
@@ -62,13 +104,19 @@ Singleton {
                 }
             }
         }
-        onExited: if (root.wanted) relaunch.restart()
+        onExited: if (root.wanted && root.hot) relaunch.restart()
     }
 
     Timer {
         id: relaunch
         interval: 1500
-        onTriggered: if (root.wanted) cavaProc.running = true
+        onTriggered: if (root.wanted && root.hot) cavaProc.running = true
+    }
+
+    Timer {
+        id: stopLinger
+        interval: 1500
+        onTriggered: if (!root.wanted || !root.hot) cavaProc.running = false
     }
 
     Timer {
