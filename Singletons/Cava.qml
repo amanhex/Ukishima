@@ -14,6 +14,7 @@ Singleton {
 
     property bool available: false
     readonly property bool wanted: Flags.musicViz && available
+        && (Flags.mainDisplay === "strip" || Flags.mainDisplay === "minimal")
     readonly property bool hot: root.active || Players.playing
 
     function syncRun() {

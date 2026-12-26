@@ -31,20 +31,45 @@ Rectangle {
     readonly property string stateWallpaper: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/ukishima/wallpaper"
     readonly property string wallpaperFallback: home + "/Pictures/Wallpapers/current_wallpaper.jpg"
     property string currentWallpaper: ""
-    readonly property string wallpaperSource: currentWallpaper.length > 0 ? currentWallpaper : wallpaperFallback
+    property string customWallpaperPath: ""
+    readonly property string customWallpaper: {
+        let t = customWallpaperPath.trim();
+        if (t.indexOf("file://") === 0)
+            t = t.slice(7);
+        if (t === "")
+            return "";
+        if (t === "~")
+            return home;
+        if (t.indexOf("~/") === 0)
+            return home + t.slice(1);
+        return t;
+    }
+    readonly property string desktopWallpaper: currentWallpaper.length > 0 ? currentWallpaper : wallpaperFallback
+    readonly property bool customWallpaperMode: background === "custom" && customWallpaper.length > 0
+    readonly property string wallpaperSource: customWallpaperMode ? customWallpaper : desktopWallpaper
     readonly property bool wallpaperIsVideo: /\.(mp4|webm|mkv|mov)$/i.test(wallpaperSource)
+    readonly property bool wallpaperIsGif: /\.gif$/i.test(wallpaperSource)
 
     readonly property string wallpaperCache: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/ukishima/wallpapers"
     readonly property string screenName: lockSurface && lockSurface.screen ? lockSurface.screen.name : ""
-    readonly property var videoBackdropCandidates: {
-        if (!wallpaperIsVideo)
-            return ["file://" + wallpaperSource];
+    readonly property string customWallpaperStill: wallpaperCache + "/lock-wallpaper-still.png"
+    readonly property var desktopBackdropCandidates: {
+        if (!/\.(mp4|webm|mkv|mov)$/i.test(desktopWallpaper))
+            return ["file://" + desktopWallpaper];
         var base = wallpaperCache + "/wallpaper-still";
         var list = ["file://" + base + ".png"];
         if (screenName.length > 0)
             list.push("file://" + base + "-" + screenName + ".png");
         list.push("file://" + lockShot);
         return list;
+    }
+    readonly property var videoBackdropCandidates: {
+        if (!customWallpaperMode)
+            return desktopBackdropCandidates;
+        if (!wallpaperIsVideo)
+            return ["file://" + customWallpaper].concat(desktopBackdropCandidates);
+        var list = ["file://" + customWallpaperStill, "file://" + lockShot];
+        return list.concat(desktopBackdropCandidates);
     }
 
     function reportWallpaper(how) {
@@ -81,6 +106,7 @@ Rectangle {
     property bool use12h: false
     property bool batteryShimmerOn: true
     property bool reduceMotion: false
+    property int wallpaperFps: 60
     property bool showAvatar: true
     property bool showWifi: true
     property bool showBattery: true
@@ -88,6 +114,7 @@ Rectangle {
     property int blurMax: 64
     property string background: "capture"
     property string styleLock: "default"
+    readonly property bool wallpaperMode: background === "wallpaper" || background === "custom"
 
     readonly property real designVeil: {
         if (styleLock === "default" || background !== "capture")
@@ -131,6 +158,9 @@ Rectangle {
             if (shared && typeof shared.reduceMotion === "boolean")
                 root.reduceMotion = shared.reduceMotion;
 
+            if (shared && typeof shared.wallpaperFps === "number" && shared.wallpaperFps > 0)
+                root.wallpaperFps = Math.max(1, Math.min(120, Math.round(shared.wallpaperFps)));
+
             if (shared && typeof shared.lockShowAvatar === "boolean")
                 root.showAvatar = shared.lockShowAvatar;
 
@@ -149,7 +179,10 @@ Rectangle {
             if (shared && typeof shared.lockAvatarPath === "string")
                 root.avatarPath = shared.lockAvatarPath;
 
-            if (shared && ["capture", "wallpaper", "solid"].indexOf(shared.lockBackground) >= 0)
+            if (shared && typeof shared.lockWallpaperPath === "string")
+                root.customWallpaperPath = shared.lockWallpaperPath;
+
+            if (shared && ["capture", "wallpaper", "custom", "solid"].indexOf(shared.lockBackground) >= 0)
                 root.background = shared.lockBackground;
 
             if (shared && ["default", "relay", "folio", "editorial", "phase", "spine", "reactive"].indexOf(shared.styleLock) >= 0)
@@ -185,6 +218,7 @@ Rectangle {
             root.flagsReady = true;
             root.use12h = false;
             root.batteryShimmerOn = true;
+            root.wallpaperFps = 60;
             root.showAvatar = true;
             root.showWifi = true;
             root.showBattery = true;
@@ -192,6 +226,7 @@ Rectangle {
             root.blurMax = 64;
             root.background = "capture";
             root.avatarPath = "";
+            root.customWallpaperPath = "";
             root.styleLock = "default";
             root.evaluateDesign();
             root.evaluateBackdrop();
@@ -306,7 +341,7 @@ Rectangle {
             root.backdropReady = true;
             return;
         }
-        if (root.background === "wallpaper") {
+        if (root.wallpaperMode) {
             root.backdropReady = wallpaperShot.status === Image.Ready
                 || wallpaperShot.status === Image.Error;
             return;
@@ -452,7 +487,7 @@ Rectangle {
             fillMode: Image.PreserveAspectCrop
             asynchronous: false
             cache: false
-            visible: root.background === "capture" || root.background === "wallpaper"
+            visible: root.background === "capture" || root.wallpaperMode
                 || (root.background === "solid" && root.release > 0)
             opacity: root.background === "solid" ? root.release : 1
 
@@ -492,15 +527,16 @@ Rectangle {
             brightness: -0.06 * root.backdropHeld
         }
 
-        Image {
+        AnimatedImage {
             id: wallpaperShot
 
             anchors.fill: parent
-            visible: root.background === "wallpaper"
+            visible: root.wallpaperMode
                 || (root.background === "capture" && grimShot.status !== Image.Ready && !bgShot.hasContent)
-            opacity: root.background === "wallpaper" && grimShot.status === Image.Ready
+            opacity: root.wallpaperMode && grimShot.status === Image.Ready
                 ? root.stage(0, 0.45, 1) * (1 - root.release)
                 : 1
+            playing: root.wallpaperIsGif && root.wallpaperMode && !root.reduceMotion
             property int candidate: 0
             source: root.videoBackdropCandidates[Math.min(wallpaperShot.candidate, root.videoBackdropCandidates.length - 1)]
             onStatusChanged: {
@@ -517,6 +553,20 @@ Rectangle {
             asynchronous: false
             cache: true
             smooth: true
+        }
+
+        Loader {
+            id: videoBackdrop
+
+            anchors.fill: parent
+            active: root.composed && root.wallpaperMode
+                && root.wallpaperIsVideo && !root.reduceMotion
+            source: "LockVideo.qml"
+            opacity: wallpaperShot.opacity
+            onLoaded: {
+                item.source = Qt.binding(() => "file://" + root.wallpaperSource)
+                item.fps = Qt.binding(() => root.wallpaperFps)
+            }
         }
 
         Rectangle {

@@ -97,6 +97,7 @@ Singleton {
         property alias lockBackground: adapter.lockBackground
         property alias lockMethod: adapter.lockMethod
         property alias lockAvatarPath: adapter.lockAvatarPath
+        property alias lockWallpaperPath: adapter.lockWallpaperPath
         property alias lockShowMedia: adapter.lockShowMedia
         property alias lockFingerprint: adapter.lockFingerprint
         property alias lockFace: adapter.lockFace
@@ -209,6 +210,7 @@ Singleton {
             property string lockBackground: "capture"
             property string lockMethod: "hyprlock"
             property string lockAvatarPath: ""
+            property string lockWallpaperPath: ""
 
         }
     }
