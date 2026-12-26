@@ -14,7 +14,8 @@ SettingsSurface {
         { item: accentTile, kind: "nav", surface: "accent" },
         { item: glassTile, kind: "nav", surface: "glass" },
         { item: fontColorTile, kind: "nav", surface: "fontcolor" },
-        { item: stylesTile, kind: "nav", surface: "surfacestyles" }
+        { item: stylesTile, kind: "nav", surface: "surfacestyles" },
+        { item: widgetsTile, kind: "nav", surface: "widgets" }
     ]
 
     glyph: "相"
@@ -67,6 +68,16 @@ SettingsSurface {
         glyph: "枠"
         name: "Surface Styles"
         sub: "Pill face, players, lock layout"
+
+        chevron: true
+    }
+
+    SettingsRow {
+        id: widgetsTile
+        surface: root
+        glyph: "飾"
+        name: "Widgets"
+        sub: "Home-screen clocks, media and stats"
         last: true
 
         chevron: true

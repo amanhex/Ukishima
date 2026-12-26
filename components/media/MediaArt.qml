@@ -10,6 +10,9 @@ Item {
 
     property var host: null
     property color lineColor: Theme.border
+    property color tileColor: Theme.tileBg
+    property color iconColor: Theme.iconDim
+    property color accentColor: Theme.vermLit
     property bool matrix: false
     readonly property real s: art.host ? art.host.s : 1
     readonly property bool ready: art.host ? art.host.everReady : false
@@ -21,7 +24,7 @@ Item {
 
     ClippingRectangle {
         anchors.fill: parent
-        color: Theme.tileBg
+        color: art.tileColor
         border.width: 1
         border.color: art.lineColor
 
@@ -62,7 +65,7 @@ Item {
                     required property int index
                     width: 2 * art.s
                     height: 5 * art.s
-                    color: Theme.vermLit
+                    color: art.accentColor
 
                     SequentialAnimation on height {
                         running: eq.visible
@@ -79,7 +82,7 @@ Item {
             width: Math.min(18 * art.s, parent.width * 0.4)
             height: width
             name: "music"
-            color: Theme.iconDim
+            color: art.iconColor
             visible: !(art.host && art.host.playing)
         }
     }

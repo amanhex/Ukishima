@@ -79,6 +79,17 @@ QtObject {
             root.segCycle(r, 1);
     }
 
+    function closeControl(item) {
+        if (!item || !item.children)
+            return;
+        for (var i = 0; i < item.children.length; i++) {
+            var c = item.children[i];
+            if (c.open === true)
+                c.open = false;
+            root.closeControl(c);
+        }
+    }
+
     function closeMenus(except) {
         for (var i = 0; i < root.rows.length; i++) {
             var row = root.rows[i].item;
@@ -88,8 +99,7 @@ QtObject {
             if (ctl === undefined || ctl.length === undefined)
                 continue;
             for (var j = 0; j < ctl.length; j++)
-                if (ctl[j].open)
-                    ctl[j].open = false;
+                root.closeControl(ctl[j]);
         }
     }
 

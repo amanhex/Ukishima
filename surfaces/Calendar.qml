@@ -16,6 +16,7 @@ PillSurface {
         property string placeholder: ""
         property int hints: 0
         property bool tnum: false
+        property alias text: uIn.text
         signal changed(string text)
         signal committed()
 
@@ -708,6 +709,7 @@ PillSurface {
                 spacing: 8 * root.s
 
                 UnderlinedField {
+                    id: titleField
                     width: parent.width - addBtn.width - 8 * root.s
                     height: 28 * root.s
                     s: root.s
@@ -764,6 +766,7 @@ PillSurface {
                 visible: editor.mode === "timed"
 
                 UnderlinedField {
+                    id: startField
                     width: (parent.width - 8 * root.s) / 2
                     height: 26 * root.s
                     s: root.s
@@ -775,6 +778,7 @@ PillSurface {
                 }
 
                 UnderlinedField {
+                    id: endField
                     width: (parent.width - 8 * root.s) / 2
                     height: 26 * root.s
                     s: root.s

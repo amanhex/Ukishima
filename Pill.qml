@@ -102,8 +102,9 @@ Item {
     readonly property bool updateOpen: surface === "update"
     readonly property bool profileOpen: surface === "profile"
     readonly property bool surfacestylesOpen: surface === "surfacestyles"
+    readonly property bool widgetsOpen: surface === "widgets"
     readonly property var settingsSurfaces: [
-        "appearance", "appcat", "surfacestyles", "display", "modules", "theme",
+        "appearance", "appcat", "surfacestyles", "widgets", "display", "modules", "theme",
         "accent", "glass", "fontcolor", "interface", "rightclick", "fontpicker",
         "locksettings", "update", "profile"
     ]
@@ -384,6 +385,7 @@ Item {
         appearance: { size: () => Qt.size(settingsW, surfaceItem("appearance").implicitHeight + 29 * s), ame: () => surfaceItem("appearance") },
         appcat:     { size: () => Qt.size(settingsW, surfaceItem("appcat").implicitHeight + 29 * s), ame: () => surfaceItem("appcat") },
         surfacestyles: { size: () => Qt.size(settingsW, surfaceItem("surfacestyles").implicitHeight + 29 * s), ame: () => surfaceItem("surfacestyles") },
+        widgets:    { size: () => Qt.size(settingsW, surfaceItem("widgets").implicitHeight + 29 * s), ame: () => surfaceItem("widgets") },
         display:    { size: () => Qt.size(settingsW, surfaceItem("display").implicitHeight + 29 * s), ame: () => surfaceItem("display") },
         modules:    { size: () => Qt.size(settingsW, surfaceItem("modules").implicitHeight + 29 * s), ame: () => surfaceItem("modules") },
         theme:      { size: () => Qt.size(settingsW, surfaceItem("theme").implicitHeight + 29 * s), ame: () => surfaceItem("theme") },
@@ -433,7 +435,8 @@ Item {
         update:     () => ldUpdate,
         profile:   () => ldProfile,
         locksettings: () => ldLock,
-        surfacestyles: () => ldStyles
+        surfacestyles: () => ldStyles,
+        widgets: () => ldWidgets
     })
 
     function scheduleUnload(name) {
@@ -578,6 +581,8 @@ Item {
             return ldProfile.item;
         if (pill.surfacestylesOpen)
             return ldStyles.item;
+        if (pill.widgetsOpen)
+            return ldWidgets.item;
         return null;
     }
 
@@ -4044,6 +4049,21 @@ sourceComponent: Media {
         sourceComponent: SurfaceStyles {
             s: pill.s * pill.settingsScale
             open: pill.surfacestylesOpen
+            morphCloseness: pill.morphCloseness
+            onRequestClose: pill.requestClose()
+            onRequestSurface: (name) => pill.requestSurface(name)
+        }
+    }
+
+    Loader {
+        id: ldWidgets
+        parent: surfaceHost
+        active: false
+        anchors.fill: parent
+        opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
+        sourceComponent: WidgetsSurface {
+            s: pill.s * pill.settingsScale
+            open: pill.widgetsOpen
             morphCloseness: pill.morphCloseness
             onRequestClose: pill.requestClose()
             onRequestSurface: (name) => pill.requestSurface(name)

@@ -23,6 +23,9 @@ PillSurface {
     default property alias contentData: contentCol.data
 
     property var rows: []
+    property var kbMoveHook: null
+    property var kbAdjustHook: null
+    property var kbActivateHook: null
 
     readonly property SettingsPalette pal: SettingsPalette {
         ink: Theme.cream
@@ -47,9 +50,21 @@ PillSurface {
 
     function reportRowHover(item, hovered) { nav.reportRowHover(item, hovered); }
     function activateRow(item) { nav.activateRow(item); }
-    function kbMove(dir) { nav.kbMove(dir); }
-    function kbAdjust(dir) { nav.kbAdjust(dir); }
-    function kbActivate() { nav.kbActivate(); }
+    function kbMove(dir) {
+        if (root.kbMoveHook && root.kbMoveHook(dir))
+            return;
+        nav.kbMove(dir);
+    }
+    function kbAdjust(dir) {
+        if (root.kbAdjustHook && root.kbAdjustHook(dir))
+            return;
+        nav.kbAdjust(dir);
+    }
+    function kbActivate() {
+        if (root.kbActivateHook && root.kbActivateHook())
+            return;
+        nav.kbActivate();
+    }
 
     readonly property bool rowFocused: nav.focusRowItem !== null && active
 

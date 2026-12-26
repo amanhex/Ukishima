@@ -32,12 +32,17 @@ Item {
     height: Math.max(textCol.implicitHeight, controlSlot.childrenRect.height) + 12 * srow.s
 
     readonly property bool controlOpen: {
-        for (var i = 0; i < controlSlot.children.length; i++)
-            if (controlSlot.children[i].open)
-                return true;
-        return false;
+        function anyOpen(item) {
+            for (var i = 0; i < item.children.length; i++) {
+                var c = item.children[i];
+                if (c.open === true || anyOpen(c))
+                    return true;
+            }
+            return false;
+        }
+        return anyOpen(controlSlot);
     }
-    z: srow.controlOpen ? 10 : 0
+    z: (srow.controlOpen || srowHover.hovered || srow.focused) ? 10 : 0
 
     HoverHandler {
         id: srowHover

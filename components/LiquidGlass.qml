@@ -13,14 +13,18 @@ Rectangle {
     property real sheenScale: 1
     property real veil: 0
     property color borderColor: Theme.border
+    property color topColor: Theme.cardTop
+    property color bottomColor: Theme.cardBot
+    property color accentColor: Theme.onGlow
     property bool hovered: false
     property bool pressed: false
     property bool active: false
+    property bool independent: false
 
-    readonly property bool glassy: Flags.glass && !Theme.oled
+    readonly property bool glassy: glass.independent ? true : (Flags.glass && !Theme.oled)
 
     readonly property real veilAlpha: glass.glassy
-        ? Math.min(0.3, glass.veil + 0.12 * (Flags.glassText || 0))
+        ? Math.min(0.3, glass.veil + (glass.independent ? 0 : 0.12 * (Flags.glassText || 0)))
         : 0
 
     readonly property real styleTint: glass.materialOpacity >= 0 ? glass.materialOpacity
@@ -29,7 +33,7 @@ Rectangle {
     readonly property real tintAlpha: {
         if (!glass.glassy)
             return glass.legacyOpacity;
-        var a = glass.styleTint * Flags.pillOpacity;
+        var a = glass.styleTint * (glass.independent ? 1 : Flags.pillOpacity);
         if (glass.hovered) a += 0.05;
         if (glass.pressed) a -= 0.06;
         if (glass.active)  a += 0.02;
@@ -40,14 +44,12 @@ Rectangle {
         return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a);
     }
 
-    readonly property color accentColor: Theme.onGlow
-
     readonly property color tintTop: glass.glassy
-        ? Qt.alpha(blend(Theme.cardTop, accentColor, accent * (glass.active ? 1.3 : 1)), tintAlpha)
-        : Qt.alpha(Theme.cardTop, tintAlpha)
+        ? Qt.alpha(blend(glass.topColor, glass.accentColor, accent * (glass.active ? 1.3 : 1)), tintAlpha)
+        : Qt.alpha(glass.topColor, tintAlpha)
     readonly property color tintBot: glass.glassy
-        ? Qt.alpha(blend(Theme.cardBot, accentColor, accent * 0.6), tintAlpha)
-        : Qt.alpha(Theme.cardBot, tintAlpha)
+        ? Qt.alpha(blend(glass.bottomColor, glass.accentColor, accent * 0.6), tintAlpha)
+        : Qt.alpha(glass.bottomColor, tintAlpha)
 
     border.width: 1
     border.color: glass.borderColor

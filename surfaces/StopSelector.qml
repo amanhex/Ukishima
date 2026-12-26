@@ -25,10 +25,11 @@ Item {
         }
     }
 
-    readonly property int tileCols: Math.max(1, Selector.options.length)
+    readonly property bool gridMode: Selector.options.length > 7
+    readonly property int tileCols: root.gridMode ? 4 : Math.max(1, Selector.options.length)
     readonly property real tileGap: 8 * root.s
 
-    readonly property real tileW: Selector.options.length >= 4 ? 96 * root.s : 130 * root.s
+    readonly property real tileW: root.gridMode ? 94 * root.s : (Selector.options.length >= 4 ? 96 * root.s : 130 * root.s)
 
     readonly property real tileRowW: root.tileCols * root.tileW + (root.tileCols - 1) * root.tileGap
 
@@ -388,11 +389,13 @@ Item {
                         }
                     }
 
-                    Row {
+                    Grid {
                         id: tileRow
 
                         width: Math.max(root.tileRowW, tileStage.width)
-                        spacing: root.tileGap
+                        columns: root.tileCols
+                        columnSpacing: root.tileGap
+                        rowSpacing: root.tileGap
 
                         Repeater {
                             id: tileRep
@@ -411,7 +414,7 @@ Item {
                                 readonly property color ink: tile.current ? Theme.vermLit
                                                            : (tile.lit ? Theme.cream : Theme.subtle)
 
-                                width: (tileRow.width - root.tileGap * (root.tileCols - 1)) / root.tileCols
+                                width: root.tileW
                                 height: card.tileH
                                 radius: 13 * root.s
                                 color: "transparent"
@@ -456,7 +459,7 @@ Item {
                                         text: tile.modelData.label
                                         color: tile.ink
                                         font.family: Theme.font
-                                        font.pixelSize: (tile.hasIcon ? 12.5 : 15) * root.s
+                                        font.pixelSize: (tile.hasIcon ? (root.gridMode ? 10.5 : 12.5) : 15) * root.s
                                         font.weight: tile.current ? Font.Bold : (tile.lit ? Font.DemiBold : Font.Medium)
                                     }
                                 }

@@ -75,6 +75,85 @@ Singleton {
     property alias styleScratch: adapter.styleScratch
     property alias styleLock: adapter.styleLock
     property alias styleWaybar: adapter.styleWaybar
+    property alias styleWidgetClock: adapter.styleWidgetClock
+    property alias styleWidgetCalendar: adapter.styleWidgetCalendar
+    property alias styleWidgetWeather: adapter.styleWidgetWeather
+    property alias styleWidgetMedia: adapter.styleWidgetMedia
+    property alias styleWidgetBattery: adapter.styleWidgetBattery
+    property alias styleWidgetSystem: adapter.styleWidgetSystem
+    property alias styleWidgetForecast: adapter.styleWidgetForecast
+    property alias styleWidgetUptime: adapter.styleWidgetUptime
+    property alias styleWidgetAgenda: adapter.styleWidgetAgenda
+    property alias styleWidgetNotes: adapter.styleWidgetNotes
+    property alias styleWidgetThermals: adapter.styleWidgetThermals
+    property alias styleWidgetStorage: adapter.styleWidgetStorage
+    property alias styleWidgetHackerNews: adapter.styleWidgetHackerNews
+    property alias widgetsEnabled: adapter.widgetsEnabled
+    property alias widgetClock: adapter.widgetClock
+    property alias widgetCalendar: adapter.widgetCalendar
+    property alias widgetWeather: adapter.widgetWeather
+    property alias widgetMedia: adapter.widgetMedia
+    property alias widgetBattery: adapter.widgetBattery
+    property alias widgetSystem: adapter.widgetSystem
+    property alias widgetClockX: adapter.widgetClockX
+    property alias widgetClockY: adapter.widgetClockY
+    property alias widgetClockScale: adapter.widgetClockScale
+    property alias widgetClockMode: adapter.widgetClockMode
+    property alias widgetCalendarX: adapter.widgetCalendarX
+    property alias widgetCalendarY: adapter.widgetCalendarY
+    property alias widgetCalendarScale: adapter.widgetCalendarScale
+    property alias widgetCalendarMode: adapter.widgetCalendarMode
+    property alias widgetWeatherX: adapter.widgetWeatherX
+    property alias widgetWeatherY: adapter.widgetWeatherY
+    property alias widgetWeatherScale: adapter.widgetWeatherScale
+    property alias widgetWeatherMode: adapter.widgetWeatherMode
+    property alias widgetMediaX: adapter.widgetMediaX
+    property alias widgetMediaY: adapter.widgetMediaY
+    property alias widgetMediaScale: adapter.widgetMediaScale
+    property alias widgetMediaMode: adapter.widgetMediaMode
+    property alias widgetBatteryX: adapter.widgetBatteryX
+    property alias widgetBatteryY: adapter.widgetBatteryY
+    property alias widgetBatteryScale: adapter.widgetBatteryScale
+    property alias widgetBatteryMode: adapter.widgetBatteryMode
+    property alias widgetSystemX: adapter.widgetSystemX
+    property alias widgetSystemY: adapter.widgetSystemY
+    property alias widgetSystemScale: adapter.widgetSystemScale
+    property alias widgetSystemMode: adapter.widgetSystemMode
+    property alias widgetForecast: adapter.widgetForecast
+    property alias widgetForecastX: adapter.widgetForecastX
+    property alias widgetForecastY: adapter.widgetForecastY
+    property alias widgetForecastScale: adapter.widgetForecastScale
+    property alias widgetForecastMode: adapter.widgetForecastMode
+    property alias widgetUptime: adapter.widgetUptime
+    property alias widgetUptimeX: adapter.widgetUptimeX
+    property alias widgetUptimeY: adapter.widgetUptimeY
+    property alias widgetUptimeScale: adapter.widgetUptimeScale
+    property alias widgetUptimeMode: adapter.widgetUptimeMode
+    property alias widgetAgenda: adapter.widgetAgenda
+    property alias widgetAgendaX: adapter.widgetAgendaX
+    property alias widgetAgendaY: adapter.widgetAgendaY
+    property alias widgetAgendaScale: adapter.widgetAgendaScale
+    property alias widgetAgendaMode: adapter.widgetAgendaMode
+    property alias widgetNotes: adapter.widgetNotes
+    property alias widgetNotesX: adapter.widgetNotesX
+    property alias widgetNotesY: adapter.widgetNotesY
+    property alias widgetNotesScale: adapter.widgetNotesScale
+    property alias widgetNotesMode: adapter.widgetNotesMode
+    property alias widgetThermals: adapter.widgetThermals
+    property alias widgetThermalsX: adapter.widgetThermalsX
+    property alias widgetThermalsY: adapter.widgetThermalsY
+    property alias widgetThermalsScale: adapter.widgetThermalsScale
+    property alias widgetThermalsMode: adapter.widgetThermalsMode
+    property alias widgetStorage: adapter.widgetStorage
+    property alias widgetStorageX: adapter.widgetStorageX
+    property alias widgetStorageY: adapter.widgetStorageY
+    property alias widgetStorageScale: adapter.widgetStorageScale
+    property alias widgetStorageMode: adapter.widgetStorageMode
+    property alias widgetHackerNews: adapter.widgetHackerNews
+    property alias widgetHackerNewsX: adapter.widgetHackerNewsX
+    property alias widgetHackerNewsY: adapter.widgetHackerNewsY
+    property alias widgetHackerNewsScale: adapter.widgetHackerNewsScale
+    property alias widgetHackerNewsMode: adapter.widgetHackerNewsMode
 
     property alias cycleSlot4: adapter.cycleSlot4
     property alias cycleSlot5: adapter.cycleSlot5
@@ -110,7 +189,7 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onAdapterUpdated: writeAdapter()
+        onAdapterUpdated: writeTimer.restart()
         onLoadFailed: function(error) {
             if (error === FileViewError.FileNotFound)
                 writeAdapter();
@@ -187,6 +266,85 @@ Singleton {
             property string styleScratch: "default"
             property string styleLock: "default"
             property string styleWaybar: "flat"
+            property string styleWidgetClock: "minimal"
+            property string styleWidgetCalendar: "minimal"
+            property string styleWidgetWeather: "minimal"
+            property string styleWidgetMedia: "minimal"
+            property string styleWidgetBattery: "minimal"
+            property string styleWidgetSystem: "minimal"
+            property string styleWidgetForecast: "minimal"
+            property string styleWidgetUptime: "minimal"
+            property string styleWidgetAgenda: "minimal"
+            property string styleWidgetNotes: "minimal"
+            property string styleWidgetThermals: "minimal"
+            property string styleWidgetStorage: "minimal"
+            property string styleWidgetHackerNews: "minimal"
+            property bool widgetsEnabled: true
+            property bool widgetClock: true
+            property bool widgetCalendar: true
+            property bool widgetWeather: false
+            property bool widgetMedia: false
+            property bool widgetBattery: false
+            property bool widgetSystem: false
+            property real widgetClockX: 0.022656
+            property real widgetClockY: 0.435606
+            property real widgetClockScale: 1.074
+            property string widgetClockMode: "dark"
+            property real widgetCalendarX: 0.022656
+            property real widgetCalendarY: 0.0475
+            property real widgetCalendarScale: 0.862
+            property string widgetCalendarMode: "dark"
+            property real widgetWeatherX: 0.836719
+            property real widgetWeatherY: 0.053125
+            property real widgetWeatherScale: 1.206
+            property string widgetWeatherMode: "dark"
+            property real widgetMediaX: 0.836719
+            property real widgetMediaY: 0.436097
+            property real widgetMediaScale: 1.03
+            property string widgetMediaMode: "dark"
+            property real widgetBatteryX: 0.022656
+            property real widgetBatteryY: 0.295216
+            property real widgetBatteryScale: 1.055
+            property string widgetBatteryMode: "dark"
+            property real widgetSystemX: 0.836719
+            property real widgetSystemY: 0.255247
+            property real widgetSystemScale: 1.085
+            property string widgetSystemMode: "dark"
+            property bool widgetForecast: false
+            property real widgetForecastX: 0.836719
+            property real widgetForecastY: 0.609798
+            property real widgetForecastScale: 1.075
+            property string widgetForecastMode: "dark"
+            property bool widgetUptime: false
+            property real widgetUptimeX: 0.022656
+            property real widgetUptimeY: 0.663158
+            property real widgetUptimeScale: 1.055
+            property string widgetUptimeMode: "dark"
+            property bool widgetAgenda: false
+            property real widgetAgendaX: 0.192578
+            property real widgetAgendaY: 0.487346
+            property real widgetAgendaScale: 1.205
+            property string widgetAgendaMode: "dark"
+            property bool widgetNotes: false
+            property real widgetNotesX: 0.192578
+            property real widgetNotesY: 0.386473
+            property real widgetNotesScale: 1.238
+            property string widgetNotesMode: "dark"
+            property bool widgetThermals: false
+            property real widgetThermalsX: 0.836719
+            property real widgetThermalsY: 0.747982
+            property real widgetThermalsScale: 1.146
+            property string widgetThermalsMode: "dark"
+            property bool widgetStorage: false
+            property real widgetStorageX: 0.192578
+            property real widgetStorageY: 0.19875
+            property real widgetStorageScale: 1.238
+            property string widgetStorageMode: "dark"
+            property bool widgetHackerNews: false
+            property real widgetHackerNewsX: 0.192578
+            property real widgetHackerNewsY: 0.586875
+            property real widgetHackerNewsScale: 1.071
+            property string widgetHackerNewsMode: "dark"
             property bool memorySaver: true
             property real unloadSec: 30
             property string cycleSlot4: ""
@@ -213,6 +371,13 @@ Singleton {
             property string lockWallpaperPath: ""
 
         }
+    }
+
+    Timer {
+        id: writeTimer
+
+        interval: 80
+        onTriggered: file.writeAdapter()
     }
 
 }

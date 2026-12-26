@@ -18,7 +18,11 @@ ShellRoot {
         target: Sysmon
         property: "ambient"
         value: Flags.mainDisplay === "waybar"
+            || (Flags.widgetsEnabled && (Flags.widgetSystem || Flags.widgetThermals || Flags.widgetStorage) && !Flags.gameMode)
     }
+
+    property bool weatherWidgetOn: Flags.widgetsEnabled && (Flags.widgetWeather || Flags.widgetForecast)
+    onWeatherWidgetOnChanged: if (weatherWidgetOn) Weather.needed = true
 
     property int battNotifiedBelow: 100
     property bool fullBattNotified: false
@@ -64,6 +68,8 @@ ShellRoot {
         Devices.restore();
         void GameMode.active;
         root.battCheck();
+        if (root.weatherWidgetOn)
+            Weather.needed = true;
         wallpaperBootProc.running = true;
     }
 
@@ -312,6 +318,137 @@ ShellRoot {
 
             mask: emptyDockReserve
             Region { id: emptyDockReserve }
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            id: widgetWin
+            required property var modelData
+
+            readonly property real s: modelData ? (modelData.height / 1080) * Flags.uiScale : 1
+            readonly property bool monFullscreen: root.fullscreenOn(modelData.name)
+            readonly property bool shown: Flags.widgetsEnabled
+                && (Flags.widgetClock || Flags.widgetCalendar || Flags.widgetWeather
+                    || Flags.widgetForecast || Flags.widgetUptime
+                    || Flags.widgetAgenda || Flags.widgetNotes || Flags.widgetHackerNews
+                    || Flags.widgetThermals || Flags.widgetStorage
+                    || Flags.widgetMedia || (Flags.widgetBattery && Battery.present)
+                    || Flags.widgetSystem)
+                && !Flags.gameMode && !monFullscreen
+
+            screen: modelData
+            visible: shown
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Bottom
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            WlrLayershell.namespace: "ukishima-widgets"
+
+            anchors { top: true; left: true; right: true; bottom: true }
+
+            mask: widgetMask
+
+            Region {
+                id: widgetMask
+
+                Region {
+                    width: homeWidgets.manipulating ? widgetWin.width : 0
+                    height: homeWidgets.manipulating ? widgetWin.height : 0
+                }
+
+                Region {
+                    x: homeWidgets.clockHitX
+                    y: homeWidgets.clockHitY
+                    width: homeWidgets.clockHitW
+                    height: homeWidgets.clockHitH
+                }
+
+                Region {
+                    x: homeWidgets.calendarHitX
+                    y: homeWidgets.calendarHitY
+                    width: homeWidgets.calendarHitW
+                    height: homeWidgets.calendarHitH
+                }
+
+                Region {
+                    x: homeWidgets.weatherHitX
+                    y: homeWidgets.weatherHitY
+                    width: homeWidgets.weatherHitW
+                    height: homeWidgets.weatherHitH
+                }
+
+                Region {
+                    x: homeWidgets.mediaHitX
+                    y: homeWidgets.mediaHitY
+                    width: homeWidgets.mediaHitW
+                    height: homeWidgets.mediaHitH
+                }
+
+                Region {
+                    x: homeWidgets.batteryHitX
+                    y: homeWidgets.batteryHitY
+                    width: homeWidgets.batteryHitW
+                    height: homeWidgets.batteryHitH
+                }
+
+                Region {
+                    x: homeWidgets.systemHitX
+                    y: homeWidgets.systemHitY
+                    width: homeWidgets.systemHitW
+                    height: homeWidgets.systemHitH
+                }
+                Region {
+                    x: homeWidgets.forecastHitX
+                    y: homeWidgets.forecastHitY
+                    width: homeWidgets.forecastHitW
+                    height: homeWidgets.forecastHitH
+                }
+                Region {
+                    x: homeWidgets.uptimeHitX
+                    y: homeWidgets.uptimeHitY
+                    width: homeWidgets.uptimeHitW
+                    height: homeWidgets.uptimeHitH
+                }
+                Region {
+                    x: homeWidgets.agendaHitX
+                    y: homeWidgets.agendaHitY
+                    width: homeWidgets.agendaHitW
+                    height: homeWidgets.agendaHitH
+                }
+                Region {
+                    x: homeWidgets.notesHitX
+                    y: homeWidgets.notesHitY
+                    width: homeWidgets.notesHitW
+                    height: homeWidgets.notesHitH
+                }
+                Region {
+                    x: homeWidgets.thermalsHitX
+                    y: homeWidgets.thermalsHitY
+                    width: homeWidgets.thermalsHitW
+                    height: homeWidgets.thermalsHitH
+                }
+                Region {
+                    x: homeWidgets.storageHitX
+                    y: homeWidgets.storageHitY
+                    width: homeWidgets.storageHitW
+                    height: homeWidgets.storageHitH
+                }
+                Region {
+                    x: homeWidgets.hackerNewsHitX
+                    y: homeWidgets.hackerNewsHitY
+                    width: homeWidgets.hackerNewsHitW
+                    height: homeWidgets.hackerNewsHitH
+                }
+            }
+
+            HomeWidgets {
+                id: homeWidgets
+                anchors.fill: parent
+                s: widgetWin.s
+            }
         }
     }
 

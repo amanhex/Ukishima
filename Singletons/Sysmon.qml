@@ -89,11 +89,12 @@ Singleton {
         prevRx = 0;
         prevNetTime = 0;
         fastProc.running = true;
-        if (!root.open)
+        if (!root.open && !root.ambient)
             return;
         if (hasGpu)
             gpuProc.running = true;
-        slowProc.running = true;
+        if (!slowProc.running)
+            slowProc.running = true;
     }
 
     onOpenChanged: if (open) primeAll()
@@ -117,7 +118,10 @@ Singleton {
             + "[ -z \"$tp\" ] && for h in /sys/class/hwmon/hwmon*; do [ -r \"$h/temp1_input\" ] && { tp=\"$h/temp1_input\"; break; }; done; "
             + "echo \"TEMP $tp\"; "
             + "if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then echo 'GPU nvidia'; "
-            + "else for d in /sys/class/drm/card*/device; do [ -r \"$d/vendor\" ] || continue; [ \"$(cat \"$d/vendor\")\" = 0x1002 ] && [ -r \"$d/gpu_busy_percent\" ] && { v=0; [ -r \"$d/mem_info_vram_total\" ] && v=1; echo \"GPU amd $d $v\"; break; }; done; fi"]
+            + "else intel=''; found=''; for d in /sys/class/drm/card*/device; do [ -r \"$d/vendor\" ] || continue; v=$(cat \"$d/vendor\"); "
+            + "if [ \"$v\" = 0x1002 ] && [ -r \"$d/gpu_busy_percent\" ]; then vram=0; [ -r \"$d/mem_info_vram_total\" ] && vram=1; echo \"GPU amd $d $vram\"; found=1; break; fi; "
+            + "if [ \"$v\" = 0x8086 ] && [ -z \"$intel\" ]; then intel=\"$d\"; fi; done; "
+            + "if [ -z \"$found\" ] && [ -n \"$intel\" ]; then echo \"GPU intel $intel 0\"; fi; fi"]
         stdout: StdioCollector {
             onStreamFinished: {
                 var lines = this.text.split("\n");
@@ -134,6 +138,11 @@ Singleton {
                         root.amdDev = p.slice(2, p.length - 1).join(" ");
                         root.hasGpu = true;
                         root.hasVram = p[p.length - 1] === "1";
+                    } else if (p[0] === "GPU" && p[1] === "intel") {
+                        root.gpuVendor = "intel";
+                        root.amdDev = p.slice(2, p.length - 1).join(" ");
+                        root.hasGpu = true;
+                        root.hasVram = false;
                     }
                 }
                 if (root.gpuVendor.length === 0)
@@ -222,8 +231,10 @@ Singleton {
                     var p = lines[i].trim().split(/\s+/);
                     if (p[0] === "BUSY")
                         root.gpu = Math.max(0, Math.min(100, Math.round(parseFloat(p[1]) || 0)));
-                    else if (p[0] === "TEMP")
-                        root.gpuTemp = Math.round((parseFloat(p[1]) || 0) / 1000);
+                    else if (p[0] === "TEMP") {
+                        var tv = parseFloat(p[1]) || 0;
+                        root.gpuTemp = tv > 0 ? Math.round(tv / 1000) : -1;
+                    }
                     else if (p[0] === "VU")
                         root.vramUsedGb = (parseFloat(p[1]) || 0) / 1073741824;
                     else if (p[0] === "VT")
@@ -260,14 +271,14 @@ Singleton {
 
     Timer {
         interval: 1000
-        running: root.open && root.hasGpu
+        running: (root.open || root.ambient) && root.hasGpu
         repeat: true
         onTriggered: if (!gpuProc.running) gpuProc.running = true
     }
 
     Timer {
         interval: 5000
-        running: root.open
+        running: root.open || root.ambient
         repeat: true
         onTriggered: if (!slowProc.running) slowProc.running = true
     }
