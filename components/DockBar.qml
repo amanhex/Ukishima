@@ -562,6 +562,12 @@ Item {
         return "";
     }
 
+    function iconForWindow(appKey) {
+        var e = root.entryFor(appKey);
+        var name = e && e.icon && e.icon.length > 0 ? e.icon : appKey;
+        return root.iconForName(name);
+    }
+
     function buildItems() {
         var out = [];
         var byClass = {};
@@ -1006,10 +1012,13 @@ Item {
                                 required property var modelData
                                 required property int index
 
-                                readonly property string iconSrc: root.iconForName(
-                                    modelData.appId ? modelData.appId : (modelData.raw && modelData.raw.class ? modelData.raw.class : ""))
+                                readonly property string appKey: modelData.appId
+                                    ? modelData.appId : (modelData.raw && modelData.raw.class ? modelData.raw.class : "")
+                                readonly property string iconSrc: root.iconForWindow(appKey)
+                                readonly property string appLabel: appKey.length > 0 ? appKey.toUpperCase() : "WINDOW"
                                 readonly property bool activeWin: modelData.activated
                                 readonly property bool hot: preview.hoverIndex === index
+                                readonly property bool canCapture: modelData.capture !== null && modelData.capture !== undefined
                                 readonly property real srcRatio: {
                                     if (modelData.size && modelData.size.length >= 2 && modelData.size[1] > 0)
                                         return modelData.size[0] / modelData.size[1];
@@ -1038,27 +1047,51 @@ Item {
                                     color: Qt.rgba(0, 0, 0, 0.28)
                                     clip: true
 
-                                    ScreencopyView {
+                                    DockPreviewCapture {
                                         id: shot
-                                        anchors.centerIn: parent
-                                        width: thumbCard.fitW
-                                        height: thumbCard.fitH
-                                        captureSource: modelData.capture ? modelData.capture : null
-                                        constraintSize: Qt.size(Math.ceil(thumbCard.fitW * 2), Math.ceil(thumbCard.fitH * 2))
-                                        live: false
-                                        opacity: hasContent ? 1 : 0
-                                        Behavior on opacity { NumberAnimation { duration: Motion.dockFast } }
+                                        visible: thumbCard.canCapture
+                                        source: thumbCard.canCapture ? modelData.capture : null
+                                        fitW: thumbCard.fitW
+                                        fitH: thumbCard.fitH
                                     }
 
-                                    Image {
+                                    Column {
                                         anchors.centerIn: parent
-                                        width: 34 * s
-                                        height: width
-                                        sourceSize.width: Math.round(68 * s)
-                                        sourceSize.height: Math.round(68 * s)
-                                        fillMode: Image.PreserveAspectFit
-                                        source: thumbCard.iconSrc
-                                        opacity: shot.hasContent ? 0 : 0.7
+                                        visible: !shot.hasContent
+                                        width: parent.width - 16 * s
+                                        spacing: 7 * s
+
+                                        Rectangle {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: Math.min(48 * s, parent.width)
+                                            height: width
+                                            radius: 13 * s
+                                            color: Qt.alpha(root.dockCream, root.dockEffLight ? 0.07 : 0.09)
+                                            border.width: 1
+                                            border.color: root.dockBorder
+
+                                            Image {
+                                                anchors.centerIn: parent
+                                                width: Math.min(30 * s, parent.width * 0.64)
+                                                height: width
+                                                sourceSize.width: Math.round(60 * s)
+                                                sourceSize.height: Math.round(60 * s)
+                                                fillMode: Image.PreserveAspectFit
+                                                source: thumbCard.iconSrc
+                                            }
+                                        }
+
+                                        Text {
+                                            width: parent.width
+                                            horizontalAlignment: Text.AlignHCenter
+                                            elide: Text.ElideRight
+                                            maximumLineCount: 1
+                                            text: thumbCard.appLabel
+                                            color: root.dockFaint
+                                            font.pixelSize: 8 * s
+                                            font.weight: Font.DemiBold
+                                            font.letterSpacing: 1.1 * s
+                                        }
                                     }
                                 }
 
@@ -1074,7 +1107,7 @@ Item {
                                     text: modelData.title ? modelData.title : "(untitled)"
                                     color: root.dockCopy
                                     font.pixelSize: 10.5 * s
-                                    font.weight: Font.Medium
+                                    font.weight: thumbCard.activeWin ? Font.DemiBold : Font.Medium
                                 }
                             }
                         }

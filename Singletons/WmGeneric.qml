@@ -103,7 +103,7 @@ Singleton {
                 wayland: { appId: cls },
                 screens: screens,
                 raw: t,
-                capture: t,
+                capture: null,
                 size: null
             });
         }
