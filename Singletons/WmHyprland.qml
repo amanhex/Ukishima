@@ -23,6 +23,7 @@ Singleton {
         nightLight: true,
         gameModeStrip: true,
         globalShortcuts: true,
+        windowCapture: true,
         lock: ["hyprlock", "quickshell"]
     })
 

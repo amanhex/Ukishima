@@ -1018,7 +1018,7 @@ Item {
                                 readonly property string appLabel: appKey.length > 0 ? appKey.toUpperCase() : "WINDOW"
                                 readonly property bool activeWin: modelData.activated
                                 readonly property bool hot: preview.hoverIndex === index
-                                readonly property bool canCapture: modelData.capture !== null && modelData.capture !== undefined
+                                readonly property bool canCapture: Wm.caps.windowCapture && modelData.capture !== null && modelData.capture !== undefined
                                 readonly property real srcRatio: {
                                     if (modelData.size && modelData.size.length >= 2 && modelData.size[1] > 0)
                                         return modelData.size[0] / modelData.size[1];
@@ -1049,6 +1049,7 @@ Item {
 
                                     DockPreviewCapture {
                                         id: shot
+                                        anchors.fill: parent
                                         visible: thumbCard.canCapture
                                         source: thumbCard.canCapture ? modelData.capture : null
                                         fitW: thumbCard.fitW

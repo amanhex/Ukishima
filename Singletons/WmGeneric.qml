@@ -26,6 +26,7 @@ Singleton {
         gameModeStrip: false,
         windowSnap: false,
         globalShortcuts: false,
+        windowCapture: false,
         lock: root.compositor === "niri"
             ? ["quickshell", "swaylock"] : ["quickshell"]
     })
