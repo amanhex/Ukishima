@@ -17,7 +17,8 @@ Explore the animated showcase, features and settings on the [Ukishima website](h
 ## Features
 
 - **Pill** — hovering expands it into a row of modules; surfaces open from the pill and fold back into it when dismissed. Right-clicking the pill cycles through the media surface, the timer, and up to two more surfaces chosen under **Settings → Interface → Right-click**.
-- **Dock** — pinned and running apps, hover magnification, window previews, auto-hide, and its own theme.
+- **Dock** — pinned and running apps, hover magnification, window thumbnail previews, auto-hide, and its own theme.
+- **Widgets** — 13 desktop widgets: Clock, Calendar, Weather, Forecast, Now Playing, Battery, System monitor, Uptime, Agenda, Notes, Thermals, Storage and Hacker News. Six styles, per-widget light/dark mode, drag/resize, and click/right-click actions.
 - **Surfaces** — launcher, emoji, weather, calendar, media player, mixer, utilities (screenshots, colour picker and quick toggles), wallpaper browser and Wallhaven search, screen recorder, clipboard, Wi-Fi (with a scannable share QR), Bluetooth, battery, power menu, system monitor, scratchpad, file tray, profile and settings.
 - **Audio EQ** — the sound surface carries a ten-band equalizer with live spectrum, bass/treble/widen shelves and AutoEQ headphone profiles, alongside per-app volume and mic gain.
 - **Wallpapers** — shuffled image wallpapers through `awww` with configurable transitions, video wallpapers through `mpvpaper`, a cover/contain/stretch/center fit, and a palette taken from the current wallpaper.

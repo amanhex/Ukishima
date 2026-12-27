@@ -176,7 +176,5 @@ for target in "$state/ukishima" "$cache/ukishima"; do
   fi
 done
 
-printf '\nUkishima uninstalled successfully.\n'
-printf 'Ukishima settings, state and caches were removed.\n'
-printf 'Your original wallpapers, applications and compositor configuration were not changed.\n'
-printf 'Remove any Ukishima startup commands or keybindings from your compositor config.\n'
+printf '\nUkishima uninstalled.\n'
+printf 'Your wallpapers, applications and compositor config were not changed; remove any startup commands or keybindings.\n'

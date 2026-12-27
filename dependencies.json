@@ -84,7 +84,7 @@
       "id": "wallpaper-tools",
       "check": { "bins": ["curl", "magick", "python3", "ffmpeg"] },
       "pkg": ["curl", "imagemagick", "python", "ffmpeg"],
-      "why": "wallpaper download, thumbnails, palette generation and video-wallpaper stills"
+      "why": "wallpaper download, thumbnails, palette generation, video-wallpaper stills and Hacker News widget"
     },
     {
       "id": "cava",

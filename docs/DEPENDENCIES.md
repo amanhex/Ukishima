@@ -18,7 +18,7 @@ Install these or the shell starts but breaks in places.
 | `nmcli` | `networkmanager` | the wifi surface |
 | `brightnessctl` | `brightnessctl` | internal laptop backlight control |
 | `awww + awww-daemon` | `awww` | the wallpaper backend (client and daemon) |
-| `curl + magick + python3 + ffmpeg` | `curl`, `imagemagick`, `python`, `ffmpeg` | wallpaper download, thumbnails, palette generation and video-wallpaper stills |
+| `curl + magick + python3 + ffmpeg` | `curl`, `imagemagick`, `python`, `ffmpeg` | wallpaper download, thumbnails, palette generation, video-wallpaper stills and Hacker News widget |
 | `cava` | `cava` | the rest-pill audio visualiser |
 | `cliphist + wl-paste` | `cliphist`, `wl-clipboard` | the clipboard history surface, and the copy after a screenshot or colour pick |
 | `slurp` | `slurp` | the region/window picker for screen recording and the screenshot/colour tools |
