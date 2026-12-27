@@ -82,59 +82,6 @@ Item {
         || agendaSlot.manipulating || notesSlot.manipulating
         || thermalsSlot.manipulating || storageSlot.manipulating
         || hackerNewsSlot.manipulating
-    readonly property var widgetDesigns: ["minimal", "glass", "material", "paper", "retro", "brutal"]
-
-    function alphaColor(c, a) {
-        return Qt.rgba(c.r, c.g, c.b, a);
-    }
-    function cycleDesign(v) {
-        var list = root.widgetDesigns;
-        return list[(list.indexOf(root.normDesign(v)) + 1) % list.length];
-    }
-    function normDesign(v) {
-        if (v === "glass" || v === "card")
-            return "glass";
-        if (v === "material" || v === "editorial")
-            return "material";
-        if (v === "paper" || v === "neon" || v === "gradient" || v === "aurora")
-            return "paper";
-        if (v === "retro" || v === "mono")
-            return "retro";
-        if (v === "brutal")
-            return "brutal";
-        return "minimal";
-    }
-    function inkOn(c) {
-        return (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) > 0.56 ? "#111111" : "#ffffff";
-    }
-    function isWidgetDark(mode) {
-        return mode !== "light";
-    }
-    function toggleWidgetMode(mode) {
-        return root.isWidgetDark(mode) ? "light" : "dark";
-    }
-    function paletteFor(mode) {
-        var dark = mode !== "light";
-        var cream = Qt.color(dark ? "#ececec" : "#2a241f");
-        return {
-            dark: dark,
-            cream: cream,
-            bright: Qt.color(dark ? "#ffffff" : "#1d1814"),
-            subtle: Qt.color(dark ? "#a8a8a8" : "#5f574f"),
-            faint: Qt.color(dark ? "#6a6a6a" : "#6f665e"),
-            dim: Qt.color(dark ? "#8c8c8c" : "#6b635c"),
-            cardTop: Qt.color(dark ? "#171717" : "#f6f2ec"),
-            cardBot: Qt.color(dark ? "#0c0c0c" : "#ece6df"),
-            tileBg: Qt.color(dark ? "#141414" : "#e9e3dc"),
-            border: Qt.color(dark ? "#2b2b2b" : "#c9bfb3"),
-            ghost: Qt.color(dark ? "#242424" : "#e3ddd5"),
-            hair: Qt.alpha(cream, 0.13),
-            iconDim: Qt.color(dark ? "#bdbdbd" : "#5a524b"),
-            vermLit: Qt.color(dark ? "#e0563b" : "#c25028"),
-            todayWarm: Qt.color(dark ? "#ffb38a" : "#b0491f")
-        };
-    }
-
     SystemClock {
         id: sysClock
         enabled: Flags.widgetsEnabled && !Flags.gameMode && (Flags.widgetClock || Flags.widgetCalendar)
@@ -316,38 +263,17 @@ Item {
         }
     }
 
-    component ClockWidget: Item {
+    component ClockWidget: WidgetBase {
         id: clock
 
-        property real s: 1
-        property var pal: root.paletteFor("")
-        property string design: "minimal"
         property date now: new Date()
         property string timeText: ""
         property string dayName: ""
         property string dateText: ""
         property string monoDate: ""
 
-        readonly property string d: root.normDesign(design)
-        readonly property bool glass: d === "glass"
-        readonly property bool material: d === "material"
-        readonly property bool paper: d === "paper"
-        readonly property bool minimal: d === "minimal"
-        readonly property bool retro: d === "retro"
-        readonly property bool brutal: d === "brutal"
-        readonly property bool minimalLight: minimal && !pal.dark
-        readonly property color ink: brutal ? pal.cardBot : pal.cream
-        readonly property color sub: brutal ? root.alphaColor(pal.cardBot, 0.88) : pal.subtle
-        readonly property color faint: brutal ? root.alphaColor(pal.cardBot, 0.72) : pal.faint
-        readonly property color line: brutal ? root.alphaColor(pal.cardBot, 0.40) : pal.hair
-        readonly property color mark: pal.vermLit
-        readonly property color strong: pal.vermLit
-        readonly property color onStrong: (brutal || paper) ? root.inkOn(pal.vermLit) : pal.cardBot
-        readonly property string family: retro ? Theme.fontMono : Theme.font
         readonly property string dayUpper: dayName.toUpperCase()
-        readonly property real pad: glass ? 26 * s : material ? 24 * s : paper ? 22 * s : minimal ? (minimalLight ? 16 * s : 0) : retro ? 16 * s : 18 * s
-        readonly property real rightInset: pad + (minimal ? (minimalLight ? 4 * s : 20 * s) : 0) + (brutal ? 5 * s : 0)
-        readonly property real bottomInset: pad + (brutal ? 5 * s : 0)
+        pad: glass ? 26 * s : material ? 24 * s : paper ? 22 * s : minimal ? 0 : retro ? 16 * s : 18 * s
         readonly property real timeSize: glass ? 72 * s : material ? 70 * s : paper ? 70 * s : minimal ? 78 * s : retro ? 56 * s : 76 * s
         readonly property real timeTracking: minimal ? -2 * s : glass ? -2.2 * s : material ? -2.4 * s : paper ? -2.2 * s : retro ? 0 : -1.6 * s
         readonly property int timeWeight: retro ? Font.Medium : minimal ? Font.Light : glass ? Font.Light : material ? Font.DemiBold : paper ? Font.DemiBold : Font.Black
@@ -521,31 +447,12 @@ Item {
         }
     }
 
-    component CalendarWidget: Item {
+    component CalendarWidget: WidgetBase {
         id: cal
 
-        property real s: 1
-        property var pal: root.paletteFor("")
-        property string design: "minimal"
         property date now: new Date()
 
-        readonly property string d: root.normDesign(design)
-        readonly property bool glass: d === "glass"
-        readonly property bool material: d === "material"
-        readonly property bool paper: d === "paper"
-        readonly property bool minimal: d === "minimal"
-        readonly property bool retro: d === "retro"
-        readonly property bool brutal: d === "brutal"
-        readonly property bool minimalLight: minimal && !pal.dark
-        readonly property color ink: brutal ? pal.cardBot : pal.cream
-        readonly property color sub: brutal ? root.alphaColor(pal.cardBot, 0.88) : pal.subtle
-        readonly property color faint: brutal ? root.alphaColor(pal.cardBot, 0.72) : pal.faint
-        readonly property color line: brutal ? root.alphaColor(pal.cardBot, 0.40) : pal.hair
-        readonly property color mark: pal.vermLit
-        readonly property color strong: pal.vermLit
-        readonly property color onStrong: (brutal || paper) ? root.inkOn(pal.vermLit) : pal.cardBot
         readonly property var loc: Qt.locale("en_US")
-        readonly property string family: retro ? Theme.fontMono : Theme.font
         readonly property int year: now.getFullYear()
         readonly property int month: now.getMonth()
         readonly property int offset: (new Date(year, month, 1).getDay() + 6) % 7
@@ -554,9 +461,7 @@ Item {
         readonly property int rowCount: Math.ceil((offset + monthLen) / 7)
         readonly property real gridW: (glass ? 250 : material ? 248 : paper ? 248 : minimal ? 266 : retro ? 246 : 244) * s
         readonly property real cellH: (glass ? 26 : material ? 26 : paper ? 26 : minimal ? 27 : retro ? 22 : 25) * s
-        readonly property real pad: glass ? 24 * s : material ? 22 * s : paper ? 22 * s : minimal ? (minimalLight ? 16 * s : 0) : retro ? 14 * s : 16 * s
-        readonly property real rightInset: pad + (minimal ? (minimalLight ? 4 * s : 20 * s) : 0) + (brutal ? 5 * s : 0)
-        readonly property real bottomInset: pad + (brutal ? 5 * s : 0)
+        pad: glass ? 24 * s : material ? 22 * s : paper ? 22 * s : minimal ? 0 : retro ? 14 * s : 16 * s
         readonly property string monthName: loc.standaloneMonthName(month, Locale.LongFormat)
         readonly property string monthMono: String(year) + "-" + String(month + 1).padStart(2, "0")
 
@@ -794,33 +699,11 @@ Item {
         }
     }
 
-    component WeatherWidget: Item {
+    component WeatherWidget: WidgetBase {
         id: w
 
-        property real s: 1
-        property var pal: root.paletteFor("")
-        property string design: "minimal"
 
-        readonly property string d: root.normDesign(design)
-        readonly property bool glass: d === "glass"
-        readonly property bool material: d === "material"
-        readonly property bool paper: d === "paper"
-        readonly property bool minimal: d === "minimal"
-        readonly property bool retro: d === "retro"
-        readonly property bool brutal: d === "brutal"
-        readonly property bool minimalLight: minimal && !pal.dark
-        readonly property color ink: brutal ? pal.cardBot : pal.cream
-        readonly property color sub: brutal ? root.alphaColor(pal.cardBot, 0.88) : pal.subtle
-        readonly property color faint: brutal ? root.alphaColor(pal.cardBot, 0.72) : pal.faint
-        readonly property color line: brutal ? root.alphaColor(pal.cardBot, 0.40) : pal.hair
-        readonly property color track: brutal ? root.alphaColor(pal.cardBot, 0.22) : pal.hair
-        readonly property color mark: pal.vermLit
-        readonly property color strong: pal.vermLit
-        readonly property color onStrong: (brutal || paper) ? root.inkOn(pal.vermLit) : pal.cardBot
-        readonly property string family: retro ? Theme.fontMono : Theme.font
-        readonly property real pad: glass ? 22 * s : material ? 20 * s : paper ? 20 * s : minimal ? (minimalLight ? 16 * s : 0) : retro ? 15 * s : 17 * s
-        readonly property real rightInset: pad + (minimal ? (minimalLight ? 4 * s : 20 * s) : 0) + (brutal ? 5 * s : 0)
-        readonly property real bottomInset: pad + (brutal ? 5 * s : 0)
+        pad: glass ? 22 * s : material ? 20 * s : paper ? 20 * s : minimal ? 0 : retro ? 15 * s : 17 * s
         readonly property string tempText: Weather.ready ? Weather.tempNow + "°" : "--°"
         readonly property string condText: Weather.ready ? Weather.labelFor(Weather.codeNow) : "No data"
         readonly property string cityText: Weather.city.length > 0 ? Weather.city : "Local"
@@ -1034,36 +917,13 @@ Item {
         }
     }
 
-    component MediaWidget: Item {
+    component MediaWidget: WidgetBase {
         id: mw
 
-        property real s: 1
-        property var pal: root.paletteFor("")
-        property string design: "minimal"
         property bool active: false
         property var player: Players.active
         property real positionSec: 0
 
-        readonly property string d: root.normDesign(design)
-        readonly property bool glass: d === "glass"
-        readonly property bool material: d === "material"
-        readonly property bool paper: d === "paper"
-        readonly property bool minimal: d === "minimal"
-        readonly property bool retro: d === "retro"
-        readonly property bool brutal: d === "brutal"
-        readonly property bool minimalLight: minimal && !pal.dark
-        readonly property color ink: brutal ? pal.cardBot : pal.cream
-        readonly property color sub: brutal ? root.alphaColor(pal.cardBot, 0.88) : pal.subtle
-        readonly property color faint: brutal ? root.alphaColor(pal.cardBot, 0.72) : pal.faint
-        readonly property color line: brutal ? root.alphaColor(pal.cardBot, 0.40) : pal.hair
-        readonly property color track: brutal ? root.alphaColor(pal.cardBot, 0.22) : pal.hair
-        readonly property color mark: pal.vermLit
-        readonly property color strong: pal.vermLit
-        readonly property color onStrong: (brutal || paper) ? root.inkOn(pal.vermLit) : pal.cardBot
-        readonly property string family: retro ? Theme.fontMono : Theme.font
-        readonly property real pad: glass ? 22 * s : material ? 20 * s : paper ? 20 * s : minimal ? (minimalLight ? 16 * s : 0) : retro ? 14 * s : 16 * s
-        readonly property real rightInset: pad + (minimal ? (minimalLight ? 4 * s : 20 * s) : 0) + (brutal ? 5 * s : 0)
-        readonly property real bottomInset: pad + (brutal ? 5 * s : 0)
         readonly property real artSize: (glass ? 58 : material ? 56 : paper ? 56 : minimal ? 54 : retro ? 46 : 50) * s
         readonly property real artBox: artSize + (brutal ? 3 * s : 0)
         readonly property real textW: (glass ? 154 : material ? 152 : paper ? 152 : minimal ? 158 : retro ? 150 : 148) * s
@@ -1384,33 +1244,10 @@ Item {
         }
     }
 
-    component BatteryWidget: Item {
+    component BatteryWidget: WidgetBase {
         id: bw
 
-        property real s: 1
-        property var pal: root.paletteFor("")
-        property string design: "minimal"
 
-        readonly property string d: root.normDesign(design)
-        readonly property bool glass: d === "glass"
-        readonly property bool material: d === "material"
-        readonly property bool paper: d === "paper"
-        readonly property bool minimal: d === "minimal"
-        readonly property bool retro: d === "retro"
-        readonly property bool brutal: d === "brutal"
-        readonly property bool minimalLight: minimal && !pal.dark
-        readonly property color ink: brutal ? pal.cardBot : pal.cream
-        readonly property color sub: brutal ? root.alphaColor(pal.cardBot, 0.88) : pal.subtle
-        readonly property color faint: brutal ? root.alphaColor(pal.cardBot, 0.72) : pal.faint
-        readonly property color track: brutal ? root.alphaColor(pal.cardBot, 0.20) : pal.hair
-        readonly property color mark: pal.vermLit
-        readonly property color markText: pal.vermLit
-        readonly property color strong: pal.vermLit
-        readonly property color onStrong: (brutal || paper) ? root.inkOn(pal.vermLit) : pal.cardBot
-        readonly property string family: retro ? Theme.fontMono : Theme.font
-        readonly property real pad: glass ? 22 * s : material ? 20 * s : paper ? 20 * s : minimal ? (minimalLight ? 16 * s : 0) : retro ? 14 * s : 16 * s
-        readonly property real rightInset: pad + (minimal ? (minimalLight ? 4 * s : 20 * s) : 0) + (brutal ? 5 * s : 0)
-        readonly property real bottomInset: pad + (brutal ? 5 * s : 0)
         readonly property string pctText: Battery.pct + "%"
         readonly property string stateText: (Battery.charging ? "Charging" : Battery.stateLabel).toUpperCase()
         readonly property string timeText: Battery.hasTime ? Battery.timeStr : ""
@@ -1509,7 +1346,7 @@ Item {
                         radius: 5 * bw.s
                         color: "transparent"
                         border.width: Math.max(1, 1.5 * bw.s)
-                        border.color: root.alphaColor(pal.cream, 0.8)
+                        border.color: WidgetTheme.alphaColor(pal.cream, 0.8)
                     }
 
                     Rectangle {
@@ -1527,7 +1364,7 @@ Item {
                         width: 3 * bw.s
                         height: 7 * bw.s
                         radius: 1.5 * bw.s
-                        color: root.alphaColor(pal.cream, 0.8)
+                        color: WidgetTheme.alphaColor(pal.cream, 0.8)
                     }
                 }
 
@@ -1678,32 +1515,10 @@ Item {
         }
     }
 
-    component SystemWidget: Item {
+    component SystemWidget: WidgetBase {
         id: sy
 
-        property real s: 1
-        property var pal: root.paletteFor("")
-        property string design: "minimal"
 
-        readonly property string d: root.normDesign(design)
-        readonly property bool glass: d === "glass"
-        readonly property bool material: d === "material"
-        readonly property bool paper: d === "paper"
-        readonly property bool minimal: d === "minimal"
-        readonly property bool retro: d === "retro"
-        readonly property bool brutal: d === "brutal"
-        readonly property bool minimalLight: minimal && !pal.dark
-        readonly property color ink: brutal ? pal.cardBot : pal.cream
-        readonly property color sub: brutal ? root.alphaColor(pal.cardBot, 0.88) : pal.subtle
-        readonly property color faint: brutal ? root.alphaColor(pal.cardBot, 0.72) : pal.faint
-        readonly property color track: brutal ? root.alphaColor(pal.cardBot, 0.20) : pal.hair
-        readonly property color mark: pal.vermLit
-        readonly property color strong: pal.vermLit
-        readonly property color onStrong: (brutal || paper) ? root.inkOn(pal.vermLit) : pal.cardBot
-        readonly property string family: retro ? Theme.fontMono : Theme.font
-        readonly property real pad: glass ? 22 * s : material ? 20 * s : paper ? 20 * s : minimal ? (minimalLight ? 16 * s : 0) : retro ? 14 * s : 16 * s
-        readonly property real rightInset: pad + (minimal ? (minimalLight ? 4 * s : 20 * s) : 0) + (brutal ? 5 * s : 0)
-        readonly property real bottomInset: pad + (brutal ? 5 * s : 0)
         readonly property real netRate: Sysmon.netDown + Sysmon.netUp
         readonly property string netValue: (netRate >= 100 ? netRate.toFixed(0) : netRate.toFixed(1)) + " MB/s"
         readonly property real contentW: (material ? 188 : retro ? 196 : brutal ? 208 : paper ? 210 : glass ? 212 : minimal ? 220 : 204) * s
@@ -1961,8 +1776,8 @@ Item {
         }
 
         onScaled: (sc) => Flags.widgetClockScale = sc
-        onCycled: Flags.styleWidgetClock = root.cycleDesign(Flags.styleWidgetClock)
-        onClicked: Flags.widgetClockMode = root.toggleWidgetMode(Flags.widgetClockMode)
+        onCycled: Flags.styleWidgetClock = WidgetTheme.cycleDesign(Flags.styleWidgetClock)
+        onClicked: Flags.widgetClockMode = WidgetTheme.toggleWidgetMode(Flags.widgetClockMode)
 
         ClockWidget {
             id: clockPart
@@ -1971,7 +1786,7 @@ Item {
             scale: clockSlot.zoom
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetClock || "minimal"
-            pal: root.paletteFor(Flags.widgetClockMode)
+            pal: WidgetTheme.paletteFor(Flags.widgetClockMode)
             now: root.now
             timeText: root.timeText
             dayName: root.dayName
@@ -1999,8 +1814,8 @@ Item {
         }
 
         onScaled: (sc) => Flags.widgetCalendarScale = sc
-        onCycled: Flags.styleWidgetCalendar = root.cycleDesign(Flags.styleWidgetCalendar)
-        onClicked: Flags.widgetCalendarMode = root.toggleWidgetMode(Flags.widgetCalendarMode)
+        onCycled: Flags.styleWidgetCalendar = WidgetTheme.cycleDesign(Flags.styleWidgetCalendar)
+        onClicked: Flags.widgetCalendarMode = WidgetTheme.toggleWidgetMode(Flags.widgetCalendarMode)
 
         CalendarWidget {
             id: calendarPart
@@ -2009,7 +1824,7 @@ Item {
             scale: calendarSlot.zoom
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetCalendar || "minimal"
-            pal: root.paletteFor(Flags.widgetCalendarMode)
+            pal: WidgetTheme.paletteFor(Flags.widgetCalendarMode)
             now: root.now
         }
     }
@@ -2033,8 +1848,8 @@ Item {
         }
 
         onScaled: (sc) => Flags.widgetWeatherScale = sc
-        onCycled: Flags.styleWidgetWeather = root.cycleDesign(Flags.styleWidgetWeather)
-        onClicked: Flags.widgetWeatherMode = root.toggleWidgetMode(Flags.widgetWeatherMode)
+        onCycled: Flags.styleWidgetWeather = WidgetTheme.cycleDesign(Flags.styleWidgetWeather)
+        onClicked: Flags.widgetWeatherMode = WidgetTheme.toggleWidgetMode(Flags.widgetWeatherMode)
 
         WeatherWidget {
             id: weatherPart
@@ -2043,7 +1858,7 @@ Item {
             scale: weatherSlot.zoom
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetWeather || "minimal"
-            pal: root.paletteFor(Flags.widgetWeatherMode)
+            pal: WidgetTheme.paletteFor(Flags.widgetWeatherMode)
         }
     }
 
@@ -2066,8 +1881,8 @@ Item {
         }
 
         onScaled: (sc) => Flags.widgetMediaScale = sc
-        onCycled: Flags.styleWidgetMedia = root.cycleDesign(Flags.styleWidgetMedia)
-        onClicked: Flags.widgetMediaMode = root.toggleWidgetMode(Flags.widgetMediaMode)
+        onCycled: Flags.styleWidgetMedia = WidgetTheme.cycleDesign(Flags.styleWidgetMedia)
+        onClicked: Flags.widgetMediaMode = WidgetTheme.toggleWidgetMode(Flags.widgetMediaMode)
 
         MediaWidget {
             id: mediaPart
@@ -2076,7 +1891,7 @@ Item {
             scale: mediaSlot.zoom
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetMedia || "minimal"
-            pal: root.paletteFor(Flags.widgetMediaMode)
+            pal: WidgetTheme.paletteFor(Flags.widgetMediaMode)
             active: Flags.widgetsEnabled && Flags.widgetMedia && !Flags.gameMode
         }
     }
@@ -2100,8 +1915,8 @@ Item {
         }
 
         onScaled: (sc) => Flags.widgetBatteryScale = sc
-        onCycled: Flags.styleWidgetBattery = root.cycleDesign(Flags.styleWidgetBattery)
-        onClicked: Flags.widgetBatteryMode = root.toggleWidgetMode(Flags.widgetBatteryMode)
+        onCycled: Flags.styleWidgetBattery = WidgetTheme.cycleDesign(Flags.styleWidgetBattery)
+        onClicked: Flags.widgetBatteryMode = WidgetTheme.toggleWidgetMode(Flags.widgetBatteryMode)
 
         BatteryWidget {
             id: batteryPart
@@ -2110,7 +1925,7 @@ Item {
             scale: batterySlot.zoom
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetBattery || "minimal"
-            pal: root.paletteFor(Flags.widgetBatteryMode)
+            pal: WidgetTheme.paletteFor(Flags.widgetBatteryMode)
         }
     }
 
@@ -2133,8 +1948,8 @@ Item {
         }
 
         onScaled: (sc) => Flags.widgetSystemScale = sc
-        onCycled: Flags.styleWidgetSystem = root.cycleDesign(Flags.styleWidgetSystem)
-        onClicked: Flags.widgetSystemMode = root.toggleWidgetMode(Flags.widgetSystemMode)
+        onCycled: Flags.styleWidgetSystem = WidgetTheme.cycleDesign(Flags.styleWidgetSystem)
+        onClicked: Flags.widgetSystemMode = WidgetTheme.toggleWidgetMode(Flags.widgetSystemMode)
 
         SystemWidget {
             id: systemPart
@@ -2143,7 +1958,7 @@ Item {
             scale: systemSlot.zoom
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetSystem || "minimal"
-            pal: root.paletteFor(Flags.widgetSystemMode)
+            pal: WidgetTheme.paletteFor(Flags.widgetSystemMode)
         }
     }
 
@@ -2166,8 +1981,8 @@ Item {
         }
 
         onScaled: (sc) => Flags.widgetForecastScale = sc
-        onCycled: Flags.styleWidgetForecast = root.cycleDesign(Flags.styleWidgetForecast)
-        onClicked: Flags.widgetForecastMode = root.toggleWidgetMode(Flags.widgetForecastMode)
+        onCycled: Flags.styleWidgetForecast = WidgetTheme.cycleDesign(Flags.styleWidgetForecast)
+        onClicked: Flags.widgetForecastMode = WidgetTheme.toggleWidgetMode(Flags.widgetForecastMode)
 
         ForecastWidget {
             id: forecastPart
@@ -2176,7 +1991,7 @@ Item {
             scale: forecastSlot.zoom
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetForecast || "minimal"
-            pal: root.paletteFor(Flags.widgetForecastMode)
+            pal: WidgetTheme.paletteFor(Flags.widgetForecastMode)
         }
     }
 
@@ -2199,8 +2014,8 @@ Item {
         }
 
         onScaled: (sc) => Flags.widgetUptimeScale = sc
-        onCycled: Flags.styleWidgetUptime = root.cycleDesign(Flags.styleWidgetUptime)
-        onClicked: Flags.widgetUptimeMode = root.toggleWidgetMode(Flags.widgetUptimeMode)
+        onCycled: Flags.styleWidgetUptime = WidgetTheme.cycleDesign(Flags.styleWidgetUptime)
+        onClicked: Flags.widgetUptimeMode = WidgetTheme.toggleWidgetMode(Flags.widgetUptimeMode)
 
         UptimeWidget {
             id: uptimePart
@@ -2209,7 +2024,7 @@ Item {
             scale: uptimeSlot.zoom
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetUptime || "minimal"
-            pal: root.paletteFor(Flags.widgetUptimeMode)
+            pal: WidgetTheme.paletteFor(Flags.widgetUptimeMode)
             active: Flags.widgetsEnabled && Flags.widgetUptime && !Flags.gameMode
         }
     }
@@ -2233,8 +2048,8 @@ Item {
         }
 
         onScaled: (sc) => Flags.widgetAgendaScale = sc
-        onCycled: Flags.styleWidgetAgenda = root.cycleDesign(Flags.styleWidgetAgenda)
-        onClicked: Flags.widgetAgendaMode = root.toggleWidgetMode(Flags.widgetAgendaMode)
+        onCycled: Flags.styleWidgetAgenda = WidgetTheme.cycleDesign(Flags.styleWidgetAgenda)
+        onClicked: Flags.widgetAgendaMode = WidgetTheme.toggleWidgetMode(Flags.widgetAgendaMode)
 
         AgendaWidget {
             id: agendaPart
@@ -2243,7 +2058,7 @@ Item {
             scale: agendaSlot.zoom
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetAgenda || "minimal"
-            pal: root.paletteFor(Flags.widgetAgendaMode)
+            pal: WidgetTheme.paletteFor(Flags.widgetAgendaMode)
             active: Flags.widgetsEnabled && Flags.widgetAgenda && !Flags.gameMode
         }
     }
@@ -2267,8 +2082,8 @@ Item {
         }
 
         onScaled: (sc) => Flags.widgetNotesScale = sc
-        onCycled: Flags.styleWidgetNotes = root.cycleDesign(Flags.styleWidgetNotes)
-        onClicked: Flags.widgetNotesMode = root.toggleWidgetMode(Flags.widgetNotesMode)
+        onCycled: Flags.styleWidgetNotes = WidgetTheme.cycleDesign(Flags.styleWidgetNotes)
+        onClicked: Flags.widgetNotesMode = WidgetTheme.toggleWidgetMode(Flags.widgetNotesMode)
 
         NotesWidget {
             id: notesPart
@@ -2277,7 +2092,7 @@ Item {
             scale: notesSlot.zoom
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetNotes || "minimal"
-            pal: root.paletteFor(Flags.widgetNotesMode)
+            pal: WidgetTheme.paletteFor(Flags.widgetNotesMode)
             active: Flags.widgetsEnabled && Flags.widgetNotes && !Flags.gameMode
         }
     }
@@ -2301,8 +2116,8 @@ Item {
         }
 
         onScaled: (sc) => Flags.widgetThermalsScale = sc
-        onCycled: Flags.styleWidgetThermals = root.cycleDesign(Flags.styleWidgetThermals)
-        onClicked: Flags.widgetThermalsMode = root.toggleWidgetMode(Flags.widgetThermalsMode)
+        onCycled: Flags.styleWidgetThermals = WidgetTheme.cycleDesign(Flags.styleWidgetThermals)
+        onClicked: Flags.widgetThermalsMode = WidgetTheme.toggleWidgetMode(Flags.widgetThermalsMode)
 
         ThermalsWidget {
             id: thermalsPart
@@ -2311,7 +2126,7 @@ Item {
             scale: thermalsSlot.zoom
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetThermals || "minimal"
-            pal: root.paletteFor(Flags.widgetThermalsMode)
+            pal: WidgetTheme.paletteFor(Flags.widgetThermalsMode)
         }
     }
 
@@ -2334,8 +2149,8 @@ Item {
         }
 
         onScaled: (sc) => Flags.widgetStorageScale = sc
-        onCycled: Flags.styleWidgetStorage = root.cycleDesign(Flags.styleWidgetStorage)
-        onClicked: Flags.widgetStorageMode = root.toggleWidgetMode(Flags.widgetStorageMode)
+        onCycled: Flags.styleWidgetStorage = WidgetTheme.cycleDesign(Flags.styleWidgetStorage)
+        onClicked: Flags.widgetStorageMode = WidgetTheme.toggleWidgetMode(Flags.widgetStorageMode)
 
         StorageWidget {
             id: storagePart
@@ -2344,7 +2159,7 @@ Item {
             scale: storageSlot.zoom
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetStorage || "minimal"
-            pal: root.paletteFor(Flags.widgetStorageMode)
+            pal: WidgetTheme.paletteFor(Flags.widgetStorageMode)
         }
     }
 
@@ -2367,8 +2182,8 @@ Item {
         }
 
         onScaled: (sc) => Flags.widgetHackerNewsScale = sc
-        onCycled: Flags.styleWidgetHackerNews = root.cycleDesign(Flags.styleWidgetHackerNews)
-        onClicked: Flags.widgetHackerNewsMode = root.toggleWidgetMode(Flags.widgetHackerNewsMode)
+        onCycled: Flags.styleWidgetHackerNews = WidgetTheme.cycleDesign(Flags.styleWidgetHackerNews)
+        onClicked: Flags.widgetHackerNewsMode = WidgetTheme.toggleWidgetMode(Flags.widgetHackerNewsMode)
 
         HackerNewsWidget {
             id: hackerNewsPart
@@ -2377,7 +2192,7 @@ Item {
             scale: hackerNewsSlot.zoom
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetHackerNews || "minimal"
-            pal: root.paletteFor(Flags.widgetHackerNewsMode)
+            pal: WidgetTheme.paletteFor(Flags.widgetHackerNewsMode)
             active: Flags.widgetsEnabled && Flags.widgetHackerNews && !Flags.gameMode
         }
     }

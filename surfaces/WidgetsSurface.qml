@@ -22,31 +22,6 @@ SettingsSurface {
         { label: "Dark", value: "dark" }
     ]
 
-    function designValue(v) {
-        if (v === "outline")
-            return "minimal";
-        if (v === "card")
-            return "glass";
-        if (v === "editorial")
-            return "material";
-        if (v === "aurora" || v === "gradient" || v === "neon")
-            return "paper";
-        if (v === "mono")
-            return "retro";
-        return v;
-    }
-    function cycleStyle(v) {
-        var cur = root.designValue(v);
-        var idx = -1;
-        for (var i = 0; i < root.designOptions.length; i++)
-            if (root.designOptions[i].value === cur)
-                idx = i;
-        return root.designOptions[(idx + 1) % root.designOptions.length].value;
-    }
-    function isWidgetDark(mode) {
-        return mode !== "light";
-    }
-
     readonly property var widgetDefs: [
         {
             key: "clock", name: "Clock", icon: "clock",
@@ -194,12 +169,12 @@ SettingsSurface {
     function currentModeValue() {
         if (!root.current)
             return "dark";
-        return root.isWidgetDark(root.current.getMode()) ? "dark" : "light";
+        return WidgetTheme.isWidgetDark(root.current.getMode()) ? "dark" : "light";
     }
     function currentStyleValue() {
         if (!root.current)
             return "minimal";
-        return root.designValue(root.current.getStyle());
+        return WidgetTheme.normDesign(root.current.getStyle());
     }
 
     readonly property var pageRows: {
@@ -220,7 +195,7 @@ SettingsSurface {
             });
             list.push({
                 item: styleRow, kind: "seg",
-                activate: function () { if (root.current) root.current.setStyle(root.cycleStyle(root.current.getStyle())); }
+                activate: function () { if (root.current) root.current.setStyle(WidgetTheme.cycleDesign(root.current.getStyle())); }
             });
         }
         return list;

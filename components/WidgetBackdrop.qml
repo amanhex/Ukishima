@@ -5,58 +5,8 @@ import QtQuick.Effects
 import Quickshell.Widgets
 import "../Singletons"
 
-Item {
+WidgetBase {
     id: bg
-
-    function alphaColor(c, a) {
-        return Qt.rgba(c.r, c.g, c.b, a);
-    }
-    function normDesign(v) {
-        if (v === "glass" || v === "card")
-            return "glass";
-        if (v === "material" || v === "editorial")
-            return "material";
-        if (v === "paper" || v === "neon" || v === "gradient" || v === "aurora")
-            return "paper";
-        if (v === "retro" || v === "mono")
-            return "retro";
-        if (v === "brutal")
-            return "brutal";
-        return "minimal";
-    }
-
-    property real s: 1
-    property var pal
-    property string design: "minimal"
-    readonly property string d: normDesign(design)
-    readonly property bool glass: d === "glass"
-    readonly property bool material: d === "material"
-    readonly property bool paper: d === "paper"
-    readonly property bool minimal: d === "minimal"
-    readonly property bool retro: d === "retro"
-    readonly property bool brutal: d === "brutal"
-    readonly property bool minimalLight: bg.minimal && !bg.pal.dark
-
-    Item {
-        anchors.fill: parent
-        visible: bg.minimalLight
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: Qt.rgba(0, 0, 0, 0.16)
-            shadowBlur: 0.45
-            shadowVerticalOffset: 3 * bg.s
-            shadowHorizontalOffset: 0
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            radius: 16 * bg.s
-            color: Qt.alpha(bg.pal.cardTop, 0.88)
-            border.width: Math.max(1, 1 * bg.s)
-            border.color: Qt.alpha(bg.pal.border, 0.7)
-        }
-    }
 
     Item {
         anchors.fill: parent
@@ -146,9 +96,9 @@ Item {
         visible: bg.retro
         radius: 10 * bg.s
         contentInsideBorder: false
-        color: alphaColor(pal.cardBot, 0.94)
+        color: WidgetTheme.alphaColor(pal.cardBot, 0.94)
         border.width: Math.max(1, 1.2 * bg.s)
-        border.color: alphaColor(pal.cream, 0.42)
+        border.color: WidgetTheme.alphaColor(pal.cream, 0.42)
 
         Canvas {
             id: dots

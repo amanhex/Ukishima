@@ -4,52 +4,10 @@ import QtQuick
 
 import "../Singletons"
 
-Item {
+WidgetBase {
     id: st
 
-    function alphaColor(c, a) {
-        return Qt.rgba(c.r, c.g, c.b, a);
-    }
-    function inkOn(c) {
-        return (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) > 0.56 ? "#111111" : "#ffffff";
-    }
-    function normDesign(v) {
-        if (v === "glass" || v === "card")
-            return "glass";
-        if (v === "material" || v === "editorial")
-            return "material";
-        if (v === "paper" || v === "neon" || v === "gradient" || v === "aurora")
-            return "paper";
-        if (v === "retro" || v === "mono")
-            return "retro";
-        if (v === "brutal")
-            return "brutal";
-        return "minimal";
-    }
 
-    property real s: 1
-    property var pal
-    property string design: "minimal"
-
-    readonly property string d: normDesign(design)
-    readonly property bool glass: d === "glass"
-    readonly property bool material: d === "material"
-    readonly property bool paper: d === "paper"
-    readonly property bool minimal: d === "minimal"
-    readonly property bool retro: d === "retro"
-    readonly property bool brutal: d === "brutal"
-    readonly property bool minimalLight: minimal && !pal.dark
-    readonly property color ink: brutal ? pal.cardBot : pal.cream
-    readonly property color sub: brutal ? alphaColor(pal.cardBot, 0.88) : pal.subtle
-    readonly property color faint: brutal ? alphaColor(pal.cardBot, 0.72) : pal.faint
-    readonly property color track: brutal ? alphaColor(pal.cardBot, 0.20) : pal.hair
-    readonly property color mark: pal.vermLit
-    readonly property color strong: pal.vermLit
-    readonly property color onStrong: (brutal || paper) ? inkOn(pal.vermLit) : pal.cardBot
-    readonly property string family: retro ? Theme.fontMono : Theme.font
-    readonly property real pad: glass ? 22 * s : material ? 20 * s : paper ? 20 * s : minimal ? (minimalLight ? 16 * s : 0) : retro ? 14 * s : 16 * s
-    readonly property real rightInset: pad + (minimal ? (minimalLight ? 4 * s : 20 * s) : 0) + (brutal ? 5 * s : 0)
-    readonly property real bottomInset: pad + (brutal ? 5 * s : 0)
     readonly property real contentW: (glass ? 188 : material ? 178 : paper ? 184 : minimal ? 184 : retro ? 190 : 180) * s
     readonly property real diskFrac: Math.max(0, Math.min(1, Sysmon.diskPct / 100))
     readonly property string footText: "MEM " + Sysmon.memUsedGb.toFixed(1) + "/" + Sysmon.memTotalGb.toFixed(0)
