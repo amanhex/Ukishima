@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import "../lib/apps.js" as Apps
 import "../lib/util.js" as Util
 import "../Singletons"
@@ -765,7 +766,7 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool divider: !!chip.modelData.divider
-                readonly property bool hover: area.containsMouse || panel.containsMouse
+                readonly property bool hover: area.containsMouse || preview.panelHover
                 readonly property bool draggable: !chip.divider && chip.modelData.pinIndex >= 0
                 readonly property bool lifted: root.dragActive && chip.draggable && chip.index === root.dragFrom
                 readonly property bool dropBefore: root.dragActive && chip.draggable
@@ -854,6 +855,7 @@ Item {
                     anchors.fill: parent
                     visible: !chip.divider
                     hoverEnabled: true
+                    onContainsMouseChanged: if (containsMouse) preview.dismissed = false
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: chip.lifted ? Qt.ClosedHandCursor
                         : chip.draggable ? Qt.OpenHandCursor : Qt.PointingHandCursor
@@ -883,7 +885,7 @@ Item {
                 }
 
                 Tooltip {
-                    show: chip.hover && !preview.multi && !chip.divider
+                    show: chip.hover && !preview.shown && !chip.divider
                     s: root.s
                     placement: "above"
                     title: chip.divider ? "" : chip.modelData.name
@@ -894,27 +896,62 @@ Item {
                     readonly property var wins: (chip.modelData.rev >= 0) && root.items[index]
                         && root.items[index].windows
                         ? root.orderWindows(root.items[index].windows) : []
-                    readonly property bool multi: !chip.divider && wins.length > 1
-                    readonly property bool shown: multi && !root.down && (chip.hover || panel.containsMouse)
-                    readonly property real pW: 200 * s
-                    readonly property real pH: Math.min(wins.length, 5) * (30 * s) + 14 * s
-                    readonly property real gap: 9 * s
-                    visible: preview.shown
-                    width: pW
-                    height: multi ? pH + preview.gap : 0
+                    readonly property bool shown: wins.length > 0 && !root.down && !root.dragActive
+                        && !preview.dismissed && (area.containsMouse || preview.panelHover)
+                    property bool dismissed: false
+                    property bool panelHover: false
+                    property int hoverIndex: -1
+                    readonly property var shownWins: wins.slice(0, 6)
+                    readonly property int cols: shownWins.length > 1 ? 2 : 1
+                    readonly property int rows: Math.max(1, Math.ceil(shownWins.length / cols))
+                    readonly property real cardW: (cols === 1 ? 252 : 196) * s
+                    readonly property real thumbH: cardW * 0.625
+                    readonly property real cardH: thumbH + 30 * s
+                    readonly property real pad: 10 * s
+                    readonly property real gap: 10 * s
+                    readonly property real gridGap: 8 * s
+                    readonly property real naturalW: cols * cardW + (cols - 1) * gridGap + 2 * pad
+                    readonly property real naturalH: rows * cardH + (rows - 1) * gridGap + 2 * pad + gap
+                    width: naturalW
+                    height: naturalH
+                    opacity: shown ? 1 : 0
+                    visible: opacity > 0.01
+                    scale: shown ? 1 : 0.96
+                    transformOrigin: Item.Bottom
                     anchors.bottom: parent.top
                     anchors.bottomMargin: 0
                     anchors.horizontalCenter: parent.horizontalCenter
                     z: 100
-
-                    readonly property int winCount: Math.min(preview.wins.length, 5)
-                    readonly property real rowH: 30 * s
-                    readonly property real padT: 7 * s
-
-                    property int hoverIndex: -1
+                    transform: Translate {
+                        id: previewLift
+                        y: preview.shown ? 0 : 12 * s
+                        Behavior on y {
+                            NumberAnimation {
+                                duration: Motion.dockMorph
+                                easing.type: Motion.dockEase
+                                easing.bezierCurve: Motion.morphCurve
+                            }
+                        }
+                    }
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Motion.dockMorph
+                            easing.type: Motion.dockEase
+                            easing.bezierCurve: Motion.morphCurve
+                        }
+                    }
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: Motion.dockMorph
+                            easing.type: Motion.dockEase
+                            easing.bezierCurve: Motion.morphCurve
+                        }
+                    }
 
                     onVisibleChanged: {
-                        root.previewOpen = preview.visible;
+                        root.previewOpen = visible;
+                        if (!visible)
+                            hoverIndex = -1;
                     }
 
                     Rectangle {
@@ -923,7 +960,7 @@ Item {
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: preview.gap
-                        radius: 12 * s
+                        radius: 14 * s
                         gradient: Gradient {
                             GradientStop { position: 0.0; color: root.dockPaneTop; Behavior on color { ColorAnimation { duration: Motion.dockFast } } }
                             GradientStop { position: 1.0; color: root.dockPaneBot; Behavior on color { ColorAnimation { duration: Motion.dockFast } } }
@@ -937,14 +974,14 @@ Item {
                             shadowEnabled: true
                             shadowColor: root.dockDim
                             shadowBlur: 1.0
-                            shadowVerticalOffset: 6 * root.s
+                            shadowVerticalOffset: 8 * root.s
                         }
 
                         Rectangle {
                             anchors.top: parent.top
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            height: parent.height * 0.4
+                            height: parent.height * 0.35
                             radius: parent.radius - 2
                             gradient: Gradient {
                                 GradientStop { position: 0.0; color: root.dockSheen; Behavior on color { ColorAnimation { duration: Motion.dockFast } } }
@@ -953,103 +990,137 @@ Item {
                         }
                     }
 
-                    MouseArea {
-                        id: panel
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-
-                        function rowIndex(y) {
-                            var i = Math.floor((y - preview.padT) / preview.rowH);
-                            if (i < 0 || i >= preview.winCount) return -1;
-                            return i;
-                        }
-
-                        onPositionChanged: {
-                            preview.hoverIndex = rowIndex(mouseY);
-                        }
-                        onExited: {
-                            preview.hoverIndex = -1;
-                        }
-                        onClicked: {
-                            var i = rowIndex(mouseY);
-                            if (i < 0) return;
-                            var win = preview.wins[i];
-                            root.previewOpen = false;
-                            root.requestLauncherDismiss();
-                            Wm.focusWindow(win);
-                        }
-                    }
-
-                    Column {
-                        anchors.fill: parent
-                        anchors.topMargin: preview.padT
-                        anchors.bottomMargin: preview.padT + preview.gap
-                        spacing: 0
+                    Grid {
+                        anchors.top: parent.top
+                        anchors.topMargin: preview.pad
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        columns: preview.cols
+                        columnSpacing: preview.gridGap
+                        rowSpacing: preview.gridGap
 
                         Repeater {
-                            model: preview.wins.length > 5 ? preview.wins.slice(0, 5) : preview.wins
+                            model: preview.visible ? preview.shownWins : []
 
-                            delegate: Item {
+                            delegate: Rectangle {
+                                id: thumbCard
                                 required property var modelData
                                 required property int index
-                                readonly property bool activeRow: modelData.activated
-                                width: preview.width
-                                height: preview.rowH
+
+                                readonly property string iconSrc: root.iconForName(
+                                    modelData.appId ? modelData.appId : (modelData.raw && modelData.raw.class ? modelData.raw.class : ""))
+                                readonly property bool activeWin: modelData.activated
+                                readonly property bool hot: preview.hoverIndex === index
+                                readonly property real srcRatio: {
+                                    if (modelData.size && modelData.size.length >= 2 && modelData.size[1] > 0)
+                                        return modelData.size[0] / modelData.size[1];
+                                    return 16 / 10;
+                                }
+                                readonly property real fitW: srcRatio >= 1.6
+                                    ? preview.cardW : preview.thumbH * srcRatio
+                                readonly property real fitH: srcRatio >= 1.6
+                                    ? preview.cardW / srcRatio : preview.thumbH
+
+                                width: preview.cardW
+                                height: preview.cardH
+                                radius: 10 * s
+                                color: hot ? root.dockHighlight : Qt.alpha(root.dockCream, root.dockEffLight ? 0.045 : 0.06)
+                                border.width: 1
+                                border.color: root.dockBorder
+                                clip: true
+
+                                Behavior on color { ColorAnimation { duration: Motion.dockFast } }
 
                                 Rectangle {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 6 * s
-                                    anchors.rightMargin: 6 * s
-                                    radius: 9 * s
-                                    color: root.dockHighlight
-                                    Behavior on color { ColorAnimation { duration: Motion.dockFast } }
-                                    opacity: (preview.hoverIndex === index) ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: Motion.dockFast } }
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    height: preview.thumbH
+                                    color: Qt.rgba(0, 0, 0, 0.28)
+                                    clip: true
+
+                                    ScreencopyView {
+                                        id: shot
+                                        anchors.centerIn: parent
+                                        width: thumbCard.fitW
+                                        height: thumbCard.fitH
+                                        captureSource: modelData.capture ? modelData.capture : null
+                                        constraintSize: Qt.size(Math.ceil(thumbCard.fitW * 2), Math.ceil(thumbCard.fitH * 2))
+                                        live: false
+                                        opacity: hasContent ? 1 : 0
+                                        Behavior on opacity { NumberAnimation { duration: Motion.dockFast } }
+                                    }
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: 34 * s
+                                        height: width
+                                        sourceSize.width: Math.round(68 * s)
+                                        sourceSize.height: Math.round(68 * s)
+                                        fillMode: Image.PreserveAspectFit
+                                        source: thumbCard.iconSrc
+                                        opacity: shot.hasContent ? 0 : 0.7
+                                    }
                                 }
 
                                 Text {
                                     anchors.left: parent.left
-                                    anchors.leftMargin: 9 * s
-                                    anchors.right: metaRow.left
-                                    anchors.rightMargin: 6 * s
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    elide: Text.ElideRight
-                                    font.pixelSize: 11 * s
-                                    color: root.dockCopy
-                                    Behavior on color { ColorAnimation { duration: Motion.dockFast } }
-                                    text: preview.shown
-                                        ? (modelData.title ? modelData.title : "(untitled)") : ""
-                                }
-
-                                Row {
-                                    id: metaRow
                                     anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    anchors.leftMargin: 8 * s
                                     anchors.rightMargin: 8 * s
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 5 * s
-
-                                    Text {
-                                        font.pixelSize: 9 * s
-                                        color: root.dockFaint
-                                        Behavior on color { ColorAnimation { duration: Motion.dockFast } }
-                                        verticalAlignment: Text.AlignVCenter
-                                        text: preview.shown && modelData.workspace
-                                            && modelData.workspace.name
-                                            ? String(modelData.workspace.name) : ""
-                                    }
-
-                                    Rectangle {
-                                        visible: activeRow
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 5 * s
-                                        height: 5 * s
-                                        radius: width / 2
-                                        color: root.dockActive
-                                        Behavior on color { ColorAnimation { duration: Motion.dockFast } }
-                                    }
+                                    anchors.bottomMargin: 5 * s
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                    text: modelData.title ? modelData.title : "(untitled)"
+                                    color: root.dockCopy
+                                    font.pixelSize: 10.5 * s
+                                    font.weight: Font.Medium
                                 }
                             }
+                        }
+                    }
+
+                    MouseArea {
+                        id: panel
+                        anchors.fill: parent
+                        enabled: preview.shown
+                        hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton
+                        cursorShape: Qt.PointingHandCursor
+
+                        function indexAt(x, y) {
+                            const gx = x - preview.pad;
+                            const gy = y - preview.pad;
+                            if (gx < 0 || gy < 0 || gx >= preview.cols * preview.cardW + (preview.cols - 1) * preview.gridGap)
+                                return -1;
+                            const col = Math.floor(gx / (preview.cardW + preview.gridGap));
+                            const row = Math.floor(gy / (preview.cardH + preview.gridGap));
+                            if (col < 0 || col >= preview.cols || row < 0)
+                                return -1;
+                            const cx = gx - col * (preview.cardW + preview.gridGap);
+                            const cy = gy - row * (preview.cardH + preview.gridGap);
+                            if (cx > preview.cardW || cy > preview.cardH)
+                                return -1;
+                            const idx = row * preview.cols + col;
+                            return idx < preview.shownWins.length ? idx : -1;
+                        }
+
+                        onEntered: preview.panelHover = true
+                        onExited: {
+                            preview.panelHover = false;
+                            preview.hoverIndex = -1;
+                        }
+                        onPositionChanged: preview.hoverIndex = indexAt(mouseX, mouseY)
+                        onClicked: {
+                            const i = indexAt(mouseX, mouseY);
+                            if (i < 0)
+                                return;
+                            const win = preview.shownWins[i];
+                            preview.dismissed = true;
+                            preview.panelHover = false;
+                            root.previewOpen = false;
+                            root.requestLauncherDismiss();
+                            Wm.focusWindow(win);
                         }
                     }
                 }

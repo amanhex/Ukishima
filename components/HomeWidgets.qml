@@ -137,6 +137,7 @@ Item {
 
     SystemClock {
         id: sysClock
+        enabled: Flags.widgetsEnabled && !Flags.gameMode && (Flags.widgetClock || Flags.widgetCalendar)
         precision: Flags.clockSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 
@@ -1039,6 +1040,7 @@ Item {
         property real s: 1
         property var pal: root.paletteFor("")
         property string design: "minimal"
+        property bool active: false
         property var player: Players.active
         property real positionSec: 0
 
@@ -1092,10 +1094,12 @@ Item {
 
         onPlayerChanged: tick()
 
+        onActiveChanged: if (active) tick()
+
         Timer {
             interval: 500
             repeat: true
-            running: !!mw.player && Players.playing
+            running: mw.active && !!mw.player && Players.playing
             onTriggered: mw.tick()
         }
 
@@ -2073,6 +2077,7 @@ Item {
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetMedia || "minimal"
             pal: root.paletteFor(Flags.widgetMediaMode)
+            active: Flags.widgetsEnabled && Flags.widgetMedia && !Flags.gameMode
         }
     }
 
@@ -2205,6 +2210,7 @@ Item {
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetUptime || "minimal"
             pal: root.paletteFor(Flags.widgetUptimeMode)
+            active: Flags.widgetsEnabled && Flags.widgetUptime && !Flags.gameMode
         }
     }
 
@@ -2238,6 +2244,7 @@ Item {
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetAgenda || "minimal"
             pal: root.paletteFor(Flags.widgetAgendaMode)
+            active: Flags.widgetsEnabled && Flags.widgetAgenda && !Flags.gameMode
         }
     }
 
@@ -2271,6 +2278,7 @@ Item {
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetNotes || "minimal"
             pal: root.paletteFor(Flags.widgetNotesMode)
+            active: Flags.widgetsEnabled && Flags.widgetNotes && !Flags.gameMode
         }
     }
 
@@ -2370,7 +2378,7 @@ Item {
             transformOrigin: Item.TopLeft
             design: Flags.styleWidgetHackerNews || "minimal"
             pal: root.paletteFor(Flags.widgetHackerNewsMode)
-            active: Flags.widgetsEnabled && Flags.widgetHackerNews
+            active: Flags.widgetsEnabled && Flags.widgetHackerNews && !Flags.gameMode
         }
     }
 }

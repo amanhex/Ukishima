@@ -240,7 +240,7 @@ Singleton {
 
     Timer {
         interval: 1200000
-        running: true
+        running: root.needed
         repeat: true
         onTriggered: root.fetchWeather()
     }

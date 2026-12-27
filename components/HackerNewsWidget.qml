@@ -67,7 +67,15 @@ Item {
         topProc.running = true;
     }
 
-    onActiveChanged: if (active) refresh()
+    onActiveChanged: {
+        if (active) {
+            refresh();
+        } else {
+            topProc.running = false;
+            itemsProc.running = false;
+            loading = false;
+        }
+    }
     Component.onCompleted: if (active) refresh()
 
     Timer {

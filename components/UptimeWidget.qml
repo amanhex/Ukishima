@@ -31,6 +31,7 @@ Item {
     property real s: 1
     property var pal
     property string design: "minimal"
+    property bool active: false
     property real uptimeSec: 0
     property string hostName: ""
     property string kernel: ""
@@ -99,10 +100,12 @@ Item {
         onLoaded: up.kernel = kernelFile.text().trim()
     }
 
+    onActiveChanged: if (active) uptimeFile.reload()
+
     Timer {
         interval: 30000
         repeat: true
-        running: true
+        running: up.active
         onTriggered: uptimeFile.reload()
     }
 

@@ -30,6 +30,7 @@ Item {
     property real s: 1
     property var pal
     property string design: "minimal"
+    property bool active: false
     property date nowDate: new Date()
 
     readonly property string d: normDesign(design)
@@ -52,6 +53,8 @@ Item {
     readonly property real bottomInset: pad + (brutal ? 5 * s : 0)
     readonly property real contentW: (glass ? 208 : material ? 200 : paper ? 206 : minimal ? 204 : retro ? 196 : 202) * s
     readonly property var items: {
+        if (!ag.active)
+            return [];
         void Events.events;
         var out = [];
         var now = ag.nowDate;
@@ -96,10 +99,12 @@ Item {
         return dn[d.getDay()];
     }
 
+    onActiveChanged: if (active) nowDate = new Date()
+
     Timer {
         interval: 30000
         repeat: true
-        running: true
+        running: ag.active
         onTriggered: ag.nowDate = new Date()
     }
 

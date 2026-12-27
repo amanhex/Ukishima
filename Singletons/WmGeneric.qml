@@ -102,7 +102,9 @@ Singleton {
                 lastIpcObject: { class: cls },
                 wayland: { appId: cls },
                 screens: screens,
-                raw: t
+                raw: t,
+                capture: t,
+                size: null
             });
         }
         return out;

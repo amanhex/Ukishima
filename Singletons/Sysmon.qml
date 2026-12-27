@@ -8,6 +8,7 @@ Singleton {
 
     property bool open: false
     property bool ambient: false
+    property bool ambientGpu: false
 
     property int cpu: 0
     property int cpuTemp: -1
@@ -91,7 +92,7 @@ Singleton {
         fastProc.running = true;
         if (!root.open && !root.ambient)
             return;
-        if (hasGpu)
+        if (hasGpu && (root.open || root.ambientGpu))
             gpuProc.running = true;
         if (!slowProc.running)
             slowProc.running = true;
@@ -99,6 +100,7 @@ Singleton {
 
     onOpenChanged: if (open) primeAll()
     onAmbientChanged: if (ambient) primeAll()
+    onAmbientGpuChanged: if (ambientGpu && hasGpu) gpuProc.running = true
 
     function fmtUptime(sec) {
         var d = Math.floor(sec / 86400);
@@ -271,7 +273,7 @@ Singleton {
 
     Timer {
         interval: 1000
-        running: (root.open || root.ambient) && root.hasGpu
+        running: (root.open || root.ambientGpu) && root.hasGpu
         repeat: true
         onTriggered: if (!gpuProc.running) gpuProc.running = true
     }

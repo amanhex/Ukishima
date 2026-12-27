@@ -60,7 +60,10 @@ Singleton {
                 lastIpcObject: { class: cls },
                 wayland: { appId: cls },
                 screens: screens,
-                raw: t
+                raw: t,
+                capture: t.wayland ? t.wayland : null,
+                size: (t.lastIpcObject && t.lastIpcObject.size && t.lastIpcObject.size.length >= 2)
+                    ? t.lastIpcObject.size : null
             });
         }
         return out;

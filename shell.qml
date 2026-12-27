@@ -21,8 +21,15 @@ ShellRoot {
             || (Flags.widgetsEnabled && (Flags.widgetSystem || Flags.widgetThermals || Flags.widgetStorage) && !Flags.gameMode)
     }
 
+    Binding {
+        target: Sysmon
+        property: "ambientGpu"
+        value: Flags.mainDisplay === "waybar"
+            || (Flags.widgetsEnabled && (Flags.widgetSystem || Flags.widgetThermals) && !Flags.gameMode)
+    }
+
     property bool weatherWidgetOn: Flags.widgetsEnabled && (Flags.widgetWeather || Flags.widgetForecast)
-    onWeatherWidgetOnChanged: if (weatherWidgetOn) Weather.needed = true
+    onWeatherWidgetOnChanged: Weather.needed = weatherWidgetOn
 
     property int battNotifiedBelow: 100
     property bool fullBattNotified: false
@@ -68,8 +75,7 @@ ShellRoot {
         Devices.restore();
         void GameMode.active;
         root.battCheck();
-        if (root.weatherWidgetOn)
-            Weather.needed = true;
+        Weather.needed = root.weatherWidgetOn;
         wallpaperBootProc.running = true;
     }
 

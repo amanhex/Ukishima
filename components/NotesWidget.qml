@@ -30,6 +30,7 @@ Item {
     property real s: 1
     property var pal
     property string design: "minimal"
+    property bool active: false
 
     readonly property string d: normDesign(design)
     readonly property bool glass: d === "glass"
@@ -51,6 +52,8 @@ Item {
     readonly property real bottomInset: pad + (brutal ? 5 * s : 0)
     readonly property real contentW: (glass ? 200 : material ? 190 : paper ? 198 : minimal ? 196 : retro ? 190 : 192) * s
     readonly property var items: {
+        if (!nt.active)
+            return [];
         void Scratch.notes;
         return Scratch.notes.slice(0, 4);
     }
@@ -58,13 +61,12 @@ Item {
     implicitWidth: pad + contentW + rightInset
     implicitHeight: pad + body.implicitHeight + bottomInset
 
-    Component.onCompleted: Scratch.scan()
-
     Timer {
         interval: 120000
         repeat: true
-        running: true
-        onTriggered: Scratch.scan()
+        running: nt.active
+        triggeredOnStart: true
+        onTriggered: if (nt.active) Scratch.scan()
     }
 
     WidgetBackdrop {
