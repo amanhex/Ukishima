@@ -15,9 +15,10 @@ Singleton {
     property var userDismissed: ({})
     property var expireAt: ({})
     property var hookedIds: ({})
+    property bool clearing: false
 
     readonly property var tracked: server.trackedNotifications.values
-    readonly property int count: tracked.length + history.length
+    readonly property int count: clearing ? 0 : tracked.length + history.length
 
     readonly property bool toastCritical: {
         var p = popups;
@@ -25,6 +26,8 @@ Singleton {
     }
 
     readonly property int unread: {
+        if (root.clearing)
+            return 0;
         var u = 0;
         for (var i = 0; i < tracked.length; i++)
             if (!seenIds[tracked[i].id]) u++;
@@ -32,6 +35,8 @@ Singleton {
     }
 
     readonly property var groups: {
+        if (root.clearing)
+            return [];
         var map = {};
         var order = [];
         for (var i = 0; i < tracked.length; i++) {
@@ -208,13 +213,35 @@ Singleton {
     }
 
     function clearAll() {
-        var l = tracked.slice();
-        var d = Object.assign({}, userDismissed);
-        for (var i = 0; i < l.length; i++) d[l[i].id] = true;
+        if (root.clearing)
+            return;
+        var l = root.tracked.slice();
+        var d = Object.assign({}, root.userDismissed);
+        for (var i = 0; i < l.length; i++)
+            d[l[i].id] = true;
+        root.clearing = true;
         root.userDismissed = d;
-        for (var j = 0; j < l.length; j++) l[j].dismiss();
         root.history = [];
         root.popups = [];
+        root.expandedApps = {};
+        for (var j = 0; j < l.length; j++)
+            l[j].dismiss();
+        var b = Object.assign({}, root.arrivalMs);
+        var c = Object.assign({}, root.expireAt);
+        var h = Object.assign({}, root.hookedIds);
+        var du = Object.assign({}, root.userDismissed);
+        for (var k = 0; k < l.length; k++) {
+            var id = l[k].id;
+            delete b[id];
+            delete c[id];
+            delete h[id];
+            delete du[id];
+        }
+        root.arrivalMs = b;
+        root.expireAt = c;
+        root.hookedIds = h;
+        root.userDismissed = du;
+        root.clearing = false;
     }
 
     function removePopup(n) {
@@ -232,6 +259,8 @@ Singleton {
     }
 
     function hookClosed(n) {
+        if (root.clearing)
+            return;
         if (root.hookedIds[n.id])
             return;
         var hooked = Object.assign({}, root.hookedIds);
